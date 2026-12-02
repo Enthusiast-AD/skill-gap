@@ -39,31 +39,23 @@ export default function RoadmapNode({ data, selected }: RoadmapNodeProps) {
     switch (diff) {
       case 'beginner':
         return {
-          badge: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-          dot: 'bg-emerald-500',
-          borderHover: 'hover:border-emerald-500/50',
-          glow: 'group-hover:shadow-[0_0_20px_rgba(16,185,129,0.15)]',
+          badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          dot: 'bg-emerald-600',
         };
       case 'intermediate':
         return {
-          badge: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
-          dot: 'bg-sky-500',
-          borderHover: 'hover:border-sky-500/50',
-          glow: 'group-hover:shadow-[0_0_20px_rgba(14,165,233,0.15)]',
+          badge: 'bg-orange-50 text-[#ea580c] border-orange-200',
+          dot: 'bg-[#ea580c]',
         };
       case 'advanced':
         return {
-          badge: 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30',
-          dot: 'bg-violet-500',
-          borderHover: 'hover:border-violet-500/50',
-          glow: 'group-hover:shadow-[0_0_20px_rgba(168,85,247,0.15)]',
+          badge: 'bg-[#09090b] text-white border-[#09090b]',
+          dot: 'bg-[#f97316]',
         };
       default:
         return {
-          badge: 'bg-muted text-muted-foreground border-border',
-          dot: 'bg-muted-foreground',
-          borderHover: 'hover:border-primary/50',
-          glow: 'group-hover:shadow-md',
+          badge: 'bg-[#faf8f6] text-[#57534e] border-[#e7e2dc]',
+          dot: 'bg-[#57534e]',
         };
     }
   };
@@ -73,31 +65,30 @@ export default function RoadmapNode({ data, selected }: RoadmapNodeProps) {
   return (
     <div
       className={cn(
-        "group relative min-w-[240px] max-w-[280px] rounded-2xl p-4 text-left transition-all duration-300",
-        "backdrop-blur-xl bg-card/95 dark:bg-card/90 border shadow-md",
+        "group relative min-w-[240px] max-w-[280px] rounded-2xl p-4 text-left transition-colors",
+        "bg-white border shadow-sm",
         isCompleted
-          ? "border-emerald-500/50 bg-emerald-500/[0.04] dark:bg-emerald-950/20 shadow-emerald-500/10"
+          ? "border-emerald-300 bg-emerald-50/40"
           : selected
-            ? "border-primary ring-2 ring-primary/30 shadow-lg shadow-primary/10 -translate-y-1"
-            : "border-border/70 hover:border-primary/60 hover:-translate-y-1 hover:shadow-xl",
-        theme.glow
+            ? "border-[#ea580c] ring-2 ring-[#ea580c]/20 shadow-md"
+            : "border-[#e7e2dc] hover:border-[#09090b]/40 hover:shadow-md"
       )}
     >
       {/* ReactFlow Target Connection Handle */}
       <Handle
         type="target"
         position={Position.Top}
-        className="!w-3 !h-3 !-top-1.5 !bg-primary/80 !border-2 !border-background rounded-full transition-transform group-hover:scale-125"
+        className="!w-2.5 !h-2.5 !-top-1.5 !bg-[#ea580c] !border-2 !border-white rounded-full"
       />
 
-      {/* Header Row: Order Badge & Status */}
+      {/* Header Row: Order & Difficulty */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold bg-primary/10 text-primary dark:bg-primary/20">
+          <span className="flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold bg-[#faf8f6] border border-[#e7e2dc] text-[#09090b]">
             {data.order || 1}
           </span>
           <span className={cn(
-            "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border flex items-center gap-1",
+            "text-[10px] font-medium capitalize px-2 py-0.5 rounded-md border flex items-center gap-1",
             theme.badge
           )}>
             <span className={cn("w-1.5 h-1.5 rounded-full", theme.dot)} />
@@ -105,43 +96,42 @@ export default function RoadmapNode({ data, selected }: RoadmapNodeProps) {
           </span>
         </div>
 
-        {/* Completion Checkmark */}
         <button
           type="button"
           onClick={(e) => data.onToggleComplete?.(data.order || 1, e)}
-          className="p-1 rounded-full text-muted-foreground hover:text-foreground transition-transform active:scale-90"
-          title={isCompleted ? "Mark as in-progress" : "Mark as completed"}
+          className="p-1 rounded-full text-[#57534e] hover:text-[#09090b]"
+          title={isCompleted ? "Mark incomplete" : "Mark completed"}
         >
           {isCompleted ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-500 fill-emerald-500/20" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
           ) : (
-            <Circle className="w-5 h-5 text-muted-foreground/40 hover:text-primary transition-colors" />
+            <Circle className="w-5 h-5 text-[#a8a29e] hover:text-[#ea580c]" />
           )}
         </button>
       </div>
 
       {/* Title */}
       <h4 className={cn(
-        "text-sm font-bold tracking-tight text-foreground line-clamp-2 leading-snug mb-2 transition-colors",
-        isCompleted && "line-through text-muted-foreground"
+        "font-heading text-sm font-semibold tracking-tight text-[#09090b] line-clamp-2 leading-snug mb-2",
+        isCompleted && "line-through text-[#57534e]"
       )}>
         {data.title || "Module Step"}
       </h4>
 
       {/* Skill addressed */}
       {data.skill && (
-        <div className="text-[11px] font-medium text-muted-foreground truncate mb-3">
-          Addresses: <span className="text-foreground font-semibold">{data.skill}</span>
+        <div className="text-[11px] text-[#57534e] truncate mb-3">
+          Skill: <span className="text-[#09090b] font-medium">{data.skill}</span>
         </div>
       )}
 
       {/* Footer Info: Duration & Type */}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
+      <div className="flex items-center justify-between text-[11px] text-[#57534e] pt-2 border-t border-[#e7e2dc]">
         <span className="flex items-center gap-1 font-medium">
-          <Clock className="w-3 h-3 text-muted-foreground/70" />
+          <Clock className="w-3 h-3" />
           {data.duration_hours || 2}h
         </span>
-        <span className="flex items-center gap-1 capitalize font-medium px-2 py-0.5 rounded-md bg-muted/60 dark:bg-muted/40">
+        <span className="flex items-center gap-1 capitalize font-medium">
           {getTypeIcon(data.type)}
           {data.type || "Lesson"}
         </span>
@@ -151,7 +141,7 @@ export default function RoadmapNode({ data, selected }: RoadmapNodeProps) {
       <Handle
         type="source"
         position={Position.Bottom}
-        className="!w-3 !h-3 !-bottom-1.5 !bg-primary/80 !border-2 !border-background rounded-full transition-transform group-hover:scale-125"
+        className="!w-2.5 !h-2.5 !-bottom-1.5 !bg-[#ea580c] !border-2 !border-white rounded-full"
       />
     </div>
   );

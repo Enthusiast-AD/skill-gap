@@ -2,6 +2,33 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
+export const SESSION_TOKEN_KEY = 'prepgrap_session_token';
+
+const notifyAuthChange = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('auth-change'));
+  }
+};
+
+export const getStoredUserEmail = (): string | null => {
+  const stored = localStorage.getItem('user_email');
+  if (stored) return stored;
+
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded));
+    return typeof payload?.sub === 'string' ? payload.sub : null;
+  } catch {
+    return null;
+  }
+};
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -14,11 +41,28 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const sessionToken = sessionStorage.getItem(SESSION_TOKEN_KEY);
+  if (sessionToken) {
+    config.headers['X-Session-Token'] = sessionToken;
+  }
   return config;
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user_email');
+      notifyAuthChange();
+    }
+    return Promise.reject(error);
+  }
+);
+
 export interface UploadResponse {
   session_id: string;
+  session_token?: string;
   resume_text_preview: string;
   jd_text_preview: string;
   status: string;
@@ -117,6 +161,8 @@ export const loginUser = async (email: string, password: string) => {
   const response = await apiClient.post('/auth/login', { email, password });
   if (response.data.token) {
     localStorage.setItem('token', response.data.token);
+    localStorage.setItem('user_email', response.data.email || email);
+    notifyAuthChange();
   }
   return response.data;
 };
@@ -147,8 +193,15 @@ export const getSessionData = async (sessionId: string): Promise<FullSessionResp
   return response.data;
 };
 
+export const deleteSession = async (sessionId: string) => {
+  const response = await apiClient.delete(`/session/${sessionId}`);
+  return response.data;
+};
+
 export const logoutUser = () => {
   localStorage.removeItem('token');
+  localStorage.removeItem('user_email');
+  notifyAuthChange();
 };
 
 export interface SampleProfile {

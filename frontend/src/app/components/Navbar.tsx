@@ -1,32 +1,95 @@
-import { motion } from "motion/react";
 import { Link, useNavigate, useLocation } from "react-router";
-import { Brain, LayoutDashboard, UploadCloud, LogOut, Menu, X, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import { Home, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { useEffect, useState } from "react";
+import { getStoredUserEmail, logoutUser } from "../services/api";
+
+const NAV_LINKS = [
+  { label: "How it works", id: "how-it-works" },
+  { label: "Transitions", id: "transitions" },
+  { label: "Workflow", id: "workflow" },
+  { label: "Privacy", id: "security" },
+  { label: "Pricing", id: "pricing" },
+  { label: "FAQ", id: "faq" },
+];
+
+const WORKSPACE_LINKS = [
+  { label: "Home", path: "/", icon: Home },
+  { label: "New analysis", path: "/upload", activePaths: ["/upload", "/analyzing", "/results", "/roadmap"] },
+  { label: "Saved plans", path: "/profile", activePaths: ["/profile"] },
+];
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("");
+
+  const isLanding = location.pathname === "/";
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
-  }, []);
+    const syncAuth = () => {
+      const token = localStorage.getItem("token");
+      setIsLoggedIn(!!token);
+      setUserEmail(token ? getStoredUserEmail() : null);
+    };
 
-  const navLinks = [
-    { label: "Why PrepGrap", id: "why-prepgrap" },
-    { label: "Showcase", id: "showcase" },
-    { label: "Workflow", id: "workflow" },
-    { label: "Reviews", id: "reviews" },
-    { label: "Security", id: "security" },
-    { label: "Pricing", id: "pricing" },
-    { label: "FAQ", id: "faq" },
-  ];
+    syncAuth();
+    window.addEventListener("storage", syncAuth);
+    window.addEventListener("auth-change", syncAuth);
+
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("auth-change", syncAuth);
+    };
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isLanding) {
+      setScrolled(true);
+      setActiveSection("");
+      return;
+    }
+
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 24);
+      if (window.scrollY < 180) {
+        setActiveSection("");
+      }
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -50% 0px", threshold: 0.05 }
+    );
+
+    NAV_LINKS.forEach((link) => {
+      const el = document.getElementById(link.id);
+      if (el) observer.observe(el);
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      observer.disconnect();
+    };
+  }, [isLanding]);
 
   const handleScrollOrNav = (id: string) => {
     setMobileMenuOpen(false);
+    setActiveSection(id);
+
     const scrollTarget = () => {
       const element = document.getElementById(id);
       if (element) {
@@ -44,80 +107,170 @@ export default function Navbar() {
     }
   };
 
+  const handleWorkspaceNav = (path: string) => {
+    setMobileMenuOpen(false);
+    navigate(path);
+  };
+
   const handleSignOut = () => {
-    localStorage.removeItem("token");
+    logoutUser();
+    setMobileMenuOpen(false);
     setIsLoggedIn(false);
+    setUserEmail(null);
     navigate("/");
   };
 
+  const isTransparent = isLanding && !scrolled;
+  const userInitial = userEmail?.trim()?.[0]?.toUpperCase() || "U";
+
   return (
-    <motion.header
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4 }}
-      className="sticky top-0 z-50 backdrop-blur-xl bg-background/80 dark:bg-background/80 border-b border-border/60 transition-colors duration-300"
+    <header
+      className={`${isLanding ? "fixed top-0 left-0 right-0" : "sticky top-0"} z-50 h-16 transition-colors duration-200 ${
+        isTransparent
+          ? "bg-transparent border-b border-transparent text-white"
+          : "bg-white/90 backdrop-blur-md border-b border-[#e7e2dc] shadow-2xs text-[#09090b]"
+      }`}
     >
-      <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        {/* Logo */}
-        <Link
-          to="/"
-          className="flex items-center gap-3 group focus:outline-none"
-        >
-          <div className="relative">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/20 group-hover:scale-105 transition-all duration-300">
-              <Brain className="w-5 h-5 text-primary-foreground transition-transform duration-300 group-hover:rotate-6" />
-            </div>
-            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-background" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-transparent">
-              PrepGrap
+      <div className="container mx-auto px-4 sm:px-6 max-w-6xl h-full flex items-center justify-between gap-4">
+        {/* Clean Box-Free Logo */}
+        <Link to="/" className="flex items-center shrink-0 focus:outline-none group">
+          <span
+            className={`font-heading font-bold text-lg tracking-tight flex items-center gap-1.5 ${
+              isTransparent ? "text-white" : "text-[#09090b]"
+            }`}
+          >
+            <span className="tracking-tighter transition-transform duration-150 group-hover:scale-105">
+              P<span className="text-[#f97316]">G</span>
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground -mt-1 hidden sm:block">
-              Skill Gap & Roadmap Engine
-            </span>
-          </div>
+            <span className="opacity-25 font-normal">/</span>
+            <span>PrepGrap</span>
+          </span>
         </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1 bg-muted/40 dark:bg-muted/30 px-3 py-1.5 rounded-full border border-border/60 shadow-xs">
-          {navLinks.map((link) => (
-            <button
-              key={link.id}
-              onClick={() => handleScrollOrNav(link.id)}
-              className="text-xs lg:text-sm font-medium px-3 py-1 text-muted-foreground hover:text-foreground hover:bg-background/90 rounded-full transition-all duration-200 cursor-pointer active:scale-95"
-            >
-              {link.label}
-            </button>
-          ))}
-          <Link
-            to="/upload"
-            className="text-xs lg:text-sm font-semibold px-3 py-1 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 rounded-full transition-all duration-200 flex items-center gap-1.5 cursor-pointer active:scale-95"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            New Scan
-          </Link>
-        </nav>
+        {/* Desktop Links with Snappy Gliding Pill */}
+        {isLanding ? (
+          <nav className="hidden md:flex items-center gap-0.5">
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <button
+                  key={link.id}
+                  onClick={() => handleScrollOrNav(link.id)}
+                  className={`relative isolate text-sm font-medium px-3.5 py-1.5 rounded-lg whitespace-nowrap transition-colors duration-150 ${
+                    isTransparent
+                      ? isActive
+                        ? "text-white font-semibold"
+                        : "text-white/80 hover:text-white"
+                      : isActive
+                        ? "text-[#09090b] font-semibold"
+                        : "text-[#57534e] hover:text-[#09090b]"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="navbarActivePill"
+                      transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                      className={`absolute inset-0 z-0 rounded-lg ${
+                        isTransparent
+                          ? "bg-white/15 border border-white/20"
+                          : "bg-[#f5f2ee] border border-[#e7e2dc]/80"
+                      }`}
+                    />
+                  )}
+                  <span className="relative z-10">{link.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        ) : isLoggedIn ? (
+          <nav className="hidden md:flex items-center gap-1">
+            {WORKSPACE_LINKS.map((link) => {
+              const isActive = link.activePaths
+                ? link.activePaths.includes(location.pathname)
+                : location.pathname === link.path;
+              const Icon = link.icon;
+              return (
+                <button
+                  key={link.path}
+                  onClick={() => handleWorkspaceNav(link.path)}
+                  className={`relative isolate text-sm font-medium px-3.5 py-1.5 rounded-lg whitespace-nowrap transition-colors duration-150 inline-flex items-center gap-1.5 ${
+                    isActive
+                      ? "text-[#09090b] font-semibold"
+                      : "text-[#57534e] hover:text-[#09090b]"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="navbarActivePill"
+                      transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                      className="absolute inset-0 z-0 rounded-lg bg-[#f5f2ee] border border-[#e7e2dc]/80"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    {Icon && <Icon className="w-3.5 h-3.5" />}
+                    {link.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
+          <div className="hidden md:block" />
+        )}
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Actions */}
+        <div className="flex items-center gap-2 shrink-0">
           {isLoggedIn ? (
             <div className="flex items-center gap-2">
+              {location.pathname !== "/upload" && (
+                <Button
+                  size="sm"
+                  onClick={() => handleWorkspaceNav("/upload")}
+                  className="hidden sm:inline-flex rounded-lg text-xs sm:text-sm font-semibold px-3.5 gap-1.5 whitespace-nowrap bg-[#ea580c] text-white hover:bg-[#c2410c]"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New analysis</span>
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate("/profile")}
-                className="rounded-full text-xs sm:text-sm font-semibold gap-1.5 border-border/60 hover:bg-muted/80 cursor-pointer active:scale-95"
+                onClick={() => handleWorkspaceNav("/profile")}
+                className={`rounded-lg text-xs sm:text-sm font-medium gap-1.5 ${
+                  isTransparent
+                    ? "border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                    : location.pathname === "/profile"
+                      ? "border-[#fed7aa] bg-[#fff7ed] text-[#c2410c] hover:bg-[#ffedd5] hover:text-[#9a3412]"
+                      : "border-[#e7e2dc] bg-white text-[#09090b] hover:bg-[#f5f2ee] hover:text-[#09090b]"
+                }`}
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-primary" />
-                <span className="hidden sm:inline">Dashboard</span>
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Saved plans</span>
               </Button>
+              <button
+                type="button"
+                onClick={() => handleWorkspaceNav("/profile")}
+                title={userEmail || "Account"}
+                aria-label={userEmail ? `Account (${userEmail})` : "Account"}
+                className={`hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full border text-xs font-semibold transition-colors ${
+                  isTransparent
+                    ? "bg-white/20 text-white border-white/30 hover:bg-white/30"
+                    : "bg-[#fff7ed] text-[#c2410c] border-[#fed7aa] hover:bg-[#ffedd5]"
+                }`}
+              >
+                {userInitial}
+              </button>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleSignOut}
-                className="rounded-full w-9 h-9 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer active:scale-95"
-                title="Sign Out"
+                className={`rounded-lg w-9 h-9 ${
+                  isTransparent
+                    ? "text-white/80 hover:text-white hover:bg-white/15"
+                    : "text-[#57534e] hover:text-[#dc2626] hover:bg-red-50"
+                }`}
+                title="Sign out"
+                aria-label="Sign out"
               >
                 <LogOut className="w-4 h-4" />
               </Button>
@@ -128,26 +281,33 @@ export default function Navbar() {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate("/signin")}
-                className="text-xs sm:text-sm font-semibold rounded-full hidden sm:flex text-muted-foreground hover:text-foreground hover:bg-muted/80 cursor-pointer active:scale-95"
+                className={`text-xs sm:text-sm font-medium rounded-lg hidden sm:flex whitespace-nowrap ${
+                  isTransparent
+                    ? "text-white/85 hover:text-white hover:bg-white/15"
+                    : "text-[#57534e] hover:text-[#09090b] hover:bg-[#f5f2ee]"
+                }`}
               >
-                Sign In
+                Sign in
               </Button>
               <Button
-                onClick={() => navigate("/upload")}
+                onClick={() => navigate("/signup")}
                 size="sm"
-                className="rounded-full text-xs sm:text-sm font-semibold px-4 bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20 gap-1.5 transition-all cursor-pointer active:scale-95"
+                className="rounded-lg text-xs sm:text-sm font-semibold px-4 whitespace-nowrap bg-[#ea580c] text-white hover:bg-[#c2410c]"
               >
-                <UploadCloud className="w-3.5 h-3.5" />
-                <span>Get Started</span>
+                Sign up
               </Button>
             </div>
           )}
 
-          {/* Mobile Menu Button */}
+          {/* Mobile Menu Toggle */}
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden rounded-full w-9 h-9 cursor-pointer active:scale-95"
+            className={`md:hidden rounded-lg w-9 h-9 ${
+              isTransparent
+                ? "text-white hover:bg-white/15 hover:text-white"
+                : "text-[#09090b] hover:bg-[#f5f2ee] hover:text-[#09090b]"
+            }`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -156,35 +316,85 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Dropdown */}
       {mobileMenuOpen && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          className="md:hidden border-b border-border/60 bg-background/95 backdrop-blur-xl px-5 py-4 space-y-2 shadow-xl"
-        >
-          <div className="grid grid-cols-2 gap-1.5 pb-2">
-            {navLinks.map((link) => (
-              <button
-                key={link.id}
-                onClick={() => handleScrollOrNav(link.id)}
-                className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/70 active:bg-muted transition-all cursor-pointer"
-              >
-                {link.label}
-              </button>
-            ))}
+        <div className="md:hidden border-b border-[#e7e2dc] bg-white/95 backdrop-blur-md text-[#09090b] px-5 py-4 space-y-3 shadow-lg">
+          {isLoggedIn && userEmail && (
+            <div className="flex items-center gap-2.5 pb-2 border-b border-[#e7e2dc]">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full border border-[#fed7aa] bg-[#fff7ed] text-[#c2410c] text-xs font-semibold shrink-0">
+                {userInitial}
+              </span>
+              <span className="text-xs font-medium text-[#57534e] truncate">
+                {userEmail}
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-1.5">
+            {isLanding
+              ? NAV_LINKS.map((link) => (
+                  <button
+                    key={link.id}
+                    onClick={() => handleScrollOrNav(link.id)}
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#57534e] hover:text-[#09090b] hover:bg-[#f5f2ee] transition-colors"
+                  >
+                    {link.label}
+                  </button>
+                ))
+              : isLoggedIn
+                ? WORKSPACE_LINKS.map((link) => (
+                    <button
+                      key={link.path}
+                      onClick={() => handleWorkspaceNav(link.path)}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#57534e] hover:text-[#09090b] hover:bg-[#f5f2ee] transition-colors"
+                    >
+                      {link.label}
+                    </button>
+                  ))
+                : NAV_LINKS.map((link) => (
+                    <button
+                      key={link.id}
+                      onClick={() => handleScrollOrNav(link.id)}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#57534e] hover:text-[#09090b] hover:bg-[#f5f2ee] transition-colors"
+                    >
+                      {link.label}
+                    </button>
+                  ))}
           </div>
-          <Link
-            to="/upload"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/15 transition-all cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            Launch Instant Gap Scan
-          </Link>
-          {!isLoggedIn && (
-            <div className="pt-2 border-t border-border/40 flex gap-2">
+
+          {isLoggedIn ? (
+            <div className="pt-2 border-t border-[#e7e2dc] space-y-2">
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => handleWorkspaceNav("/upload")}
+                  className="flex-1 rounded-lg text-xs font-semibold bg-[#ea580c] text-white hover:bg-[#c2410c] gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  New analysis
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleWorkspaceNav("/profile")}
+                  className="flex-1 rounded-lg text-xs font-medium border-[#e7e2dc] text-[#09090b] hover:bg-[#f5f2ee] hover:text-[#09090b] gap-1.5"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  Saved plans
+                </Button>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleSignOut}
+                className="w-full rounded-lg text-xs font-medium text-[#dc2626] hover:text-[#dc2626] hover:bg-red-50 gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign out
+              </Button>
+            </div>
+          ) : (
+            <div className="pt-2 border-t border-[#e7e2dc] flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -192,9 +402,9 @@ export default function Navbar() {
                   setMobileMenuOpen(false);
                   navigate("/signin");
                 }}
-                className="flex-1 rounded-xl text-xs font-semibold cursor-pointer active:scale-95"
+                className="flex-1 rounded-lg text-xs font-medium border-[#e7e2dc] text-[#09090b] hover:bg-[#f5f2ee] hover:text-[#09090b]"
               >
-                Sign In
+                Sign in
               </Button>
               <Button
                 size="sm"
@@ -202,14 +412,14 @@ export default function Navbar() {
                   setMobileMenuOpen(false);
                   navigate("/signup");
                 }}
-                className="flex-1 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer active:scale-95"
+                className="flex-1 rounded-lg text-xs font-semibold bg-[#ea580c] text-white hover:bg-[#c2410c]"
               >
-                Sign Up
+                Sign up
               </Button>
             </div>
           )}
-        </motion.div>
+        </div>
       )}
-    </motion.header>
+    </header>
   );
 }

@@ -201,6 +201,16 @@ const KNOWN_BROKEN_IDS = new Set([
   "Rs9MSuYvdW0", // Analytics video, not Next.js
 ]);
 
+export function isSafeHttpUrl(url?: string): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 export function getResolvedResource(
   skill?: string,
   title?: string,
@@ -217,11 +227,11 @@ export function getResolvedResource(
 
   // Check if current URL is already a valid YouTube link
   let extractedId: string | null = null;
-  if (currentUrl) {
+  if (currentUrl && isSafeHttpUrl(currentUrl)) {
     const match = currentUrl.match(
-      /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
+      /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
     );
-    if (match && !KNOWN_BROKEN_IDS.has(match[1])) {
+    if (match && /^[A-Za-z0-9_-]{11}$/.test(match[1]) && !KNOWN_BROKEN_IDS.has(match[1])) {
       extractedId = match[1];
     }
   }
@@ -246,7 +256,7 @@ export function getResolvedResource(
 
   const finalVideoUrl = extractedId ? `https://www.youtube.com/watch?v=${extractedId}` : null;
   const finalDocUrl = matchedCatalog ? matchedCatalog.docUrl : docFallback;
-  const primary = finalVideoUrl || currentUrl || finalDocUrl;
+  const primary = finalVideoUrl || (isSafeHttpUrl(currentUrl) ? currentUrl! : null) || finalDocUrl;
 
   return {
     primaryUrl: primary,

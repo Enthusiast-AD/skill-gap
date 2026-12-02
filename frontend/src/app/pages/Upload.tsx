@@ -1,19 +1,18 @@
 import { useState, useCallback, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { useNavigate, useLocation } from "react-router";
+import { motion } from "motion/react";
+import { useNavigate, useLocation, useSearchParams } from "react-router";
 import {
   Upload as UploadIcon,
   FileText,
   CheckCircle2,
   X,
   Loader2,
-  Sparkles,
   ArrowRight,
   FileCode,
   Briefcase,
   AlertCircle,
-  HelpCircle,
 } from "lucide-react";
+import { BorderBeam } from "border-beam";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -26,7 +25,8 @@ import { useAppContext } from "../context/AppContext";
 export default function Upload() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setSessionId, setJobTitle: setContextJobTitle } = useAppContext();
+  const [searchParams] = useSearchParams();
+  const { setSessionId, setSessionToken, setJobTitle: setContextJobTitle } = useAppContext();
 
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [jdFile, setJdFile] = useState<File | null>(null);
@@ -36,11 +36,9 @@ export default function Upload() {
   const [error, setError] = useState("");
   const [jdMode, setJdMode] = useState<"text" | "file">("text");
 
-  // Drag over states
   const [resumeDragOver, setResumeDragOver] = useState(false);
   const [jdDragOver, setJdDragOver] = useState(false);
 
-  // Quick preset loader
   const handleApplySampleProfile = (profileId: string) => {
     const profile = SAMPLE_PROFILES.find((p) => p.id === profileId);
     if (!profile) return;
@@ -50,7 +48,6 @@ export default function Upload() {
     setJdMode("text");
     setJdFile(null);
 
-    // Create a client-side synthetic File object for the sample resume
     const blob = new Blob([profile.resumeText], { type: "text/plain" });
     const syntheticFile = new File([blob], `${profile.id}-sample-resume.txt`, {
       type: "text/plain",
@@ -61,11 +58,13 @@ export default function Upload() {
   };
 
   useEffect(() => {
-    const sampleId = (location.state as { sampleProfileId?: string })?.sampleProfileId;
+    const sampleId =
+      (location.state as { sampleProfileId?: string })?.sampleProfileId ||
+      searchParams.get("sample");
     if (sampleId) {
       handleApplySampleProfile(sampleId);
     }
-  }, [location.state]);
+  }, [location.state, searchParams]);
 
   const handleResumeDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -88,11 +87,11 @@ export default function Upload() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resumeFile) {
-      setError("Please upload your candidate resume.");
+      setError("Please upload your resume.");
       return;
     }
     if (jdMode === "file" && !jdFile) {
-      setError("Please upload a job description document or switch to paste text.");
+      setError("Please upload a job description file or switch to Paste Text.");
       return;
     }
     if (jdMode === "text" && !jdText.trim()) {
@@ -112,6 +111,7 @@ export default function Upload() {
       const response = await uploadFiles(resumeFile, jdData, jobTitle.trim());
 
       setSessionId(response.session_id);
+      setSessionToken(response.session_token ?? null);
       setContextJobTitle(jobTitle.trim());
 
       navigate("/analyzing");
@@ -119,7 +119,7 @@ export default function Upload() {
       console.error("Upload error:", err);
       setError(
         err.response?.data?.detail ||
-          "Failed to process files. Please verify the document format and try again."
+          "Could not read your files. Check that the format is PDF, DOCX, or TXT under 5 MB."
       );
       setUploading(false);
     }
@@ -132,37 +132,32 @@ export default function Upload() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-muted/20">
+    <div className="min-h-screen site-warm-canvas text-[#09090b]">
       <Navbar />
 
       <main className="container mx-auto px-4 sm:px-6 py-10 max-w-4xl">
         <motion.div
-          initial={{ y: 15, opacity: 0 }}
+          initial={{ y: 12, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.35 }}
           className="space-y-8"
         >
-          {/* Header Title */}
-          <div className="text-center space-y-3">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
-              <Sparkles className="w-3.5 h-3.5" />
-              AI Onboarding & Skill Gap Engine
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-              Map Your Growth Pathway
+          {/* Header */}
+          <div className="text-center space-y-2.5">
+            <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight text-[#09090b]">
+              Upload your resume and target role
             </h1>
-            <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-              Upload your resume and the target role description to pinpoint skill gaps and generate a step-by-step roadmap.
+            <p className="text-[#57534e] text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+              Add your resume and a job description to see what skills you are missing and what to study next.
             </p>
           </div>
 
-          {/* Quick Preset Selector Pill Bar */}
-          <div className="p-4 rounded-3xl border border-border/60 bg-card/60 dark:bg-card/40 backdrop-blur-xl shadow-sm">
+          {/* Sample Selector Bar */}
+          <div className="p-4 rounded-2xl border border-[#e7e2dc] bg-white shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>Test instantly with demo profiles:</span>
-              </div>
+              <span className="text-xs font-semibold text-[#57534e]">
+                Or load a sample profile:
+              </span>
               <div className="flex flex-wrap gap-2">
                 {SAMPLE_PROFILES.map((profile) => (
                   <Button
@@ -171,7 +166,7 @@ export default function Upload() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleApplySampleProfile(profile.id)}
-                    className="rounded-full text-xs font-semibold h-8 border-border/60 hover:border-primary/50 hover:bg-primary/5"
+                    className="rounded-lg text-xs font-medium h-8 border-[#e7e2dc] text-[#09090b] hover:border-[#ea580c] hover:bg-orange-50"
                   >
                     {profile.title}
                   </Button>
@@ -180,50 +175,56 @@ export default function Upload() {
             </div>
           </div>
 
-          {/* Main Upload Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Step 1: Target Job Title */}
-            <Card className="p-6 rounded-3xl border-border/70 bg-card/70 dark:bg-card/40 backdrop-blur-xl shadow-md">
-              <div className="space-y-3">
+          {/* Main Form wrapped with subtle BorderBeam */}
+          <BorderBeam
+            colorVariant="colorful"
+            theme="light"
+            size="line"
+            duration={6}
+            active={uploading}
+            strength={0.9}
+            borderRadius={20}
+          >
+            <form onSubmit={handleSubmit} className="space-y-5 rounded-[20px] bg-white border border-[#e7e2dc] p-6 sm:p-8 shadow-sm">
+              {/* Step 1: Job Title */}
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="jobTitle" className="text-sm font-bold flex items-center gap-2 text-foreground">
-                    <Briefcase className="w-4 h-4 text-primary" />
-                    Target Job Title <span className="text-destructive">*</span>
+                  <Label htmlFor="jobTitle" className="text-sm font-semibold flex items-center gap-2 text-[#09090b]">
+                    <Briefcase className="w-4 h-4 text-[#ea580c]" />
+                    Target job title <span className="text-[#dc2626]">*</span>
                   </Label>
-                  <span className="text-[11px] text-muted-foreground">The position you are aiming for</span>
+                  <span className="text-xs text-[#57534e]">Role you are applying for</span>
                 </div>
                 <Input
                   id="jobTitle"
-                  placeholder="e.g., Senior Cloud Architect, Full Stack Lead, ML Engineer"
+                  placeholder="e.g. Senior Cloud Architect, ML Engineer"
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  className="h-12 px-4 rounded-2xl bg-background/80 border-border/60 text-sm font-medium focus:ring-primary/20"
+                  className="h-11 px-4 rounded-xl bg-[#faf8f6] border-[#e7e2dc] text-sm"
                   required
                 />
               </div>
-            </Card>
 
-            {/* Step 2: Resume File Upload Zone */}
-            <Card className="p-6 rounded-3xl border-border/70 bg-card/70 dark:bg-card/40 backdrop-blur-xl shadow-md">
-              <div className="space-y-3">
+              {/* Step 2: Resume Upload */}
+              <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-bold flex items-center gap-2 text-foreground">
-                    <FileText className="w-4 h-4 text-primary" />
-                    Candidate Resume <span className="text-destructive">*</span>
+                  <Label className="text-sm font-semibold flex items-center gap-2 text-[#09090b]">
+                    <FileText className="w-4 h-4 text-[#ea580c]" />
+                    Resume <span className="text-[#dc2626]">*</span>
                   </Label>
-                  <span className="text-[11px] text-muted-foreground">PDF, DOCX, or TXT (Max 10MB)</span>
+                  <span className="text-xs text-[#57534e]">PDF, DOCX, or TXT (max 5 MB)</span>
                 </div>
 
                 {resumeFile ? (
-                  <div className="flex items-center justify-between p-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/[0.04] transition-all">
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-300 bg-emerald-50/70">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                      <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-foreground truncate">{resumeFile.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatFileSize(resumeFile.size)} • Ready for analysis
+                        <p className="text-sm font-semibold text-[#09090b] truncate">{resumeFile.name}</p>
+                        <p className="text-xs text-[#57534e]">
+                          {formatFileSize(resumeFile.size)} · Ready
                         </p>
                       </div>
                     </div>
@@ -232,7 +233,7 @@ export default function Upload() {
                       variant="ghost"
                       size="icon"
                       onClick={() => setResumeFile(null)}
-                      className="rounded-full w-8 h-8 text-muted-foreground hover:text-destructive"
+                      className="rounded-lg w-8 h-8 text-[#57534e] hover:text-[#dc2626]"
                       title="Remove file"
                     >
                       <X className="w-4 h-4" />
@@ -246,85 +247,82 @@ export default function Upload() {
                     }}
                     onDragLeave={() => setResumeDragOver(false)}
                     onDrop={handleResumeDrop}
-                    className={`relative flex flex-col items-center justify-center p-8 sm:p-10 border-2 border-dashed rounded-2xl cursor-pointer transition-all duration-200 ${
+                    className={`relative flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-xl cursor-pointer transition-colors ${
                       resumeDragOver
-                        ? "border-primary bg-primary/10 scale-[0.99]"
-                        : "border-border/60 hover:border-primary/50 bg-muted/20 hover:bg-muted/30"
+                        ? "border-[#ea580c] bg-orange-50"
+                        : "border-[#e7e2dc] hover:border-[#ea580c]/60 bg-[#faf8f6]"
                     }`}
                   >
                     <input
                       type="file"
                       id="resume-input"
-                      accept=".pdf,.doc,.docx,.txt"
+                      accept=".pdf,.docx,.txt"
                       onChange={(e) => e.target.files?.[0] && setResumeFile(e.target.files[0])}
                       className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                     />
-                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-3">
-                      <UploadIcon className="w-6 h-6" />
+                    <div className="w-11 h-11 rounded-xl bg-orange-100 flex items-center justify-center text-[#ea580c] mb-3">
+                      <UploadIcon className="w-5 h-5" />
                     </div>
-                    <p className="text-sm font-bold text-foreground mb-1">
-                      Drag & drop your resume here, or <span className="text-primary underline">browse</span>
+                    <p className="text-sm font-semibold text-[#09090b] mb-1">
+                      Drop your resume here, or <span className="text-[#ea580c] underline">browse</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">Supports PDF, DOCX, DOC, or TXT formats</p>
+                    <p className="text-xs text-[#57534e]">PDF, DOCX, or TXT up to 5 MB</p>
                   </div>
                 )}
               </div>
-            </Card>
 
-            {/* Step 3: Target Job Description */}
-            <Card className="p-6 rounded-3xl border-border/70 bg-card/70 dark:bg-card/40 backdrop-blur-xl shadow-md">
-              <div className="space-y-4">
+              {/* Step 3: Job Description */}
+              <div className="space-y-3 pt-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <Label className="text-sm font-bold flex items-center gap-2 text-foreground">
-                    <FileCode className="w-4 h-4 text-primary" />
-                    Job Description <span className="text-destructive">*</span>
+                  <Label className="text-sm font-semibold flex items-center gap-2 text-[#09090b]">
+                    <FileCode className="w-4 h-4 text-[#ea580c]" />
+                    Job description <span className="text-[#dc2626]">*</span>
                   </Label>
 
-                  {/* Mode switch pills */}
-                  <div className="flex items-center gap-1 p-1 rounded-full bg-muted/40 border border-border/40 text-xs self-start">
+                  <div className="flex items-center gap-1 p-1 rounded-lg bg-[#f5f2ee] border border-[#e7e2dc] text-xs self-start">
                     <button
                       type="button"
                       onClick={() => setJdMode("text")}
-                      className={`px-3 py-1 rounded-full font-semibold transition-all ${
+                      className={`px-3 py-1 rounded-md font-medium transition-colors ${
                         jdMode === "text"
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-white text-[#09090b] shadow-2xs"
+                          : "text-[#57534e] hover:text-[#09090b]"
                       }`}
                     >
-                      Paste Text
+                      Paste text
                     </button>
                     <button
                       type="button"
                       onClick={() => setJdMode("file")}
-                      className={`px-3 py-1 rounded-full font-semibold transition-all ${
+                      className={`px-3 py-1 rounded-md font-medium transition-colors ${
                         jdMode === "file"
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-white text-[#09090b] shadow-2xs"
+                          : "text-[#57534e] hover:text-[#09090b]"
                       }`}
                     >
-                      Upload File
+                      Upload file
                     </button>
                   </div>
                 </div>
 
                 {jdMode === "text" ? (
                   <Textarea
-                    placeholder="Paste the job requirements, responsibilities, and required competencies here..."
+                    placeholder="Paste the job requirements, responsibilities, and required skills..."
                     value={jdText}
                     onChange={(e) => setJdText(e.target.value)}
-                    className="min-h-[180px] p-4 rounded-2xl bg-background/80 border-border/60 text-sm font-mono leading-relaxed"
+                    className="min-h-[170px] p-4 rounded-xl bg-[#faf8f6] border-[#e7e2dc] text-sm leading-relaxed"
                     required={!jdFile}
                   />
                 ) : jdFile ? (
-                  <div className="flex items-center justify-between p-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/[0.04]">
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-300 bg-emerald-50/70">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                      <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-foreground truncate">{jdFile.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatFileSize(jdFile.size)} • Job description attached
+                        <p className="text-sm font-semibold text-[#09090b] truncate">{jdFile.name}</p>
+                        <p className="text-xs text-[#57534e]">
+                          {formatFileSize(jdFile.size)} · Attached
                         </p>
                       </div>
                     </div>
@@ -333,7 +331,7 @@ export default function Upload() {
                       variant="ghost"
                       size="icon"
                       onClick={() => setJdFile(null)}
-                      className="rounded-full w-8 h-8 text-muted-foreground hover:text-destructive"
+                      className="rounded-lg w-8 h-8 text-[#57534e] hover:text-[#dc2626]"
                       title="Remove file"
                     >
                       <X className="w-4 h-4" />
@@ -347,59 +345,57 @@ export default function Upload() {
                     }}
                     onDragLeave={() => setJdDragOver(false)}
                     onDrop={handleJdDrop}
-                    className={`relative flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-2xl cursor-pointer transition-all ${
+                    className={`relative flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-xl cursor-pointer transition-colors ${
                       jdDragOver
-                        ? "border-primary bg-primary/10"
-                        : "border-border/60 hover:border-primary/50 bg-muted/20 hover:bg-muted/30"
+                        ? "border-[#ea580c] bg-orange-50"
+                        : "border-[#e7e2dc] hover:border-[#ea580c]/60 bg-[#faf8f6]"
                     }`}
                   >
                     <input
                       type="file"
                       id="jd-file-input"
-                      accept=".pdf,.doc,.docx,.txt"
+                      accept=".pdf,.docx,.txt"
                       onChange={(e) => e.target.files?.[0] && setJdFile(e.target.files[0])}
                       className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                     />
-                    <FileText className="w-8 h-8 text-muted-foreground mb-2" />
-                    <p className="text-sm font-bold text-foreground mb-0.5">
+                    <FileText className="w-7 h-7 text-[#57534e] mb-2" />
+                    <p className="text-sm font-semibold text-[#09090b] mb-0.5">
                       Upload job description document
                     </p>
-                    <p className="text-xs text-muted-foreground">PDF, DOCX, or TXT</p>
+                    <p className="text-xs text-[#57534e]">PDF, DOCX, or TXT up to 5 MB</p>
                   </div>
                 )}
               </div>
-            </Card>
 
-            {/* Error Message Alert */}
-            {error && (
-              <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-sm flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                <span className="font-medium">{error}</span>
+              {error && (
+                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-[#dc2626] text-sm flex items-center gap-3">
+                  <AlertCircle className="w-5 h-5 shrink-0" />
+                  <span className="font-medium">{error}</span>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={uploading || !resumeFile || (!jdFile && !jdText.trim()) || !jobTitle.trim()}
+                  className="w-full sm:w-auto px-8 h-12 rounded-xl text-sm font-semibold bg-[#09090b] text-white hover:bg-[#1c1917] gap-2 group"
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Analyzing files...
+                    </>
+                  ) : (
+                    <>
+                      Analyze skill gaps
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    </>
+                  )}
+                </Button>
               </div>
-            )}
-
-            {/* Submit Action */}
-            <div className="flex justify-center pt-2">
-              <Button
-                type="submit"
-                size="lg"
-                disabled={uploading || !resumeFile || (!jdFile && !jdText.trim()) || !jobTitle.trim()}
-                className="w-full sm:w-auto px-10 h-14 rounded-2xl text-base font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all gap-2 group"
-              >
-                {uploading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Analyzing Profile...
-                  </>
-                ) : (
-                  <>
-                    Analyze Skill Gaps & Generate Roadmap
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
+            </form>
+          </BorderBeam>
         </motion.div>
       </main>
     </div>

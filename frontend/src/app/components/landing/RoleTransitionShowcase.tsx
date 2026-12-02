@@ -1,27 +1,29 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Code2,
-  Database,
-  Cloud,
-  Cpu,
   ArrowRight,
   CheckCircle2,
   Clock,
-  Sparkles,
-  ExternalLink,
-  Layers,
+  Cpu,
+  BarChart3,
+  Cloud,
+  Activity,
+  Compass,
+  Gauge,
+  AlertCircle,
+  BookOpen,
   Terminal,
-  ShieldCheck,
-  Zap,
+  Video,
+  Check,
 } from "lucide-react";
-import { Badge } from "../ui/badge";
+import { TextMorph } from "torph/react";
 import { Button } from "../ui/button";
 import { useNavigate } from "react-router";
 
 interface RoleScenario {
   id: string;
   tabLabel: string;
+  icon: React.ElementType;
   fromRole: string;
   targetRole: string;
   matchScore: number;
@@ -33,320 +35,349 @@ interface RoleScenario {
     description: string;
     tag: string;
     duration: string;
-    resourceType: "Documentation" | "Interactive Lab" | "Video Deep-Dive";
+    resourceType: "Documentation" | "Interactive Lab" | "Video Guide";
   }[];
 }
 
 const SCENARIOS: RoleScenario[] = [
   {
     id: "fe-to-ai",
-    tabLabel: "Frontend → AI Full-Stack",
-    fromRole: "Mid-Level Frontend (React/TS)",
+    tabLabel: "Frontend -> AI Full-Stack",
+    icon: Cpu,
+    fromRole: "Frontend Engineer (React / TS)",
     targetRole: "Senior AI Platform Engineer",
     matchScore: 78,
-    timeEstimate: "~18 hours • 2.5 weeks",
+    timeEstimate: "~18 hours · 2.5 weeks",
     identifiedGaps: [
-      "Vercel AI SDK & Streaming SSR",
-      "Vector Embeddings & pgvector",
-      "Structured Output Tool Calling (Zod)",
+      "Streaming SSR with AI SDKs",
+      "Vector embeddings & pgvector",
+      "Structured tool calling (Zod)",
     ],
-    existingStrengths: ["React 19 & Next.js", "TypeScript 5.x", "Tailwind CSS", "REST/GraphQL"],
+    existingStrengths: ["React & Next.js", "TypeScript", "Tailwind CSS", "REST / GraphQL"],
     sampleModules: [
       {
-        title: "Streaming Responses with Vercel AI SDK",
-        description: "Implement zero-latency streaming UI with useChat, ReadableStream, and Server Actions.",
-        tag: "Core Framework",
+        title: "Streaming Responses with AI SDKs",
+        description: "Build streaming UIs using ReadableStream and server actions.",
+        tag: "Core framework",
         duration: "4.5 hrs",
         resourceType: "Documentation",
       },
       {
         title: "Semantic Vector Search with pgvector",
-        description: "Store high-dimensional embeddings and execute similarity searches using cosine distance.",
-        tag: "Data Layer",
+        description: "Store embeddings and query cosine similarity in Postgres.",
+        tag: "Data layer",
         duration: "6.0 hrs",
         resourceType: "Interactive Lab",
       },
       {
-        title: "Agentic Tool Calling & Structured Schemas",
-        description: "Build deterministic multi-step agent loops with Zod validation and fallback strategies.",
-        tag: "LLM Orchestration",
+        title: "Tool Calling & Structured Schemas",
+        description: "Run multi-step tool calls with schema validation and retries.",
+        tag: "Model pipelines",
         duration: "7.5 hrs",
-        resourceType: "Video Deep-Dive",
+        resourceType: "Video Guide",
       },
     ],
   },
   {
     id: "data-to-mlops",
-    tabLabel: "Data Analyst → ML & LLMOps",
-    fromRole: "Senior Data Analyst (SQL/Python)",
-    targetRole: "Production MLOps Engineer",
+    tabLabel: "Data Analyst -> MLOps",
+    icon: BarChart3,
+    fromRole: "Data Analyst (SQL / Python)",
+    targetRole: "Machine Learning Engineer",
     matchScore: 72,
-    timeEstimate: "~22 hours • 3 weeks",
+    timeEstimate: "~22 hours · 3 weeks",
     identifiedGaps: [
-      "Docker Containerization & GPU Drivers",
-      "FastAPI Async Model Serving",
-      "MLflow Telemetry & Drift Monitoring",
+      "Multi-stage Docker builds",
+      "FastAPI model serving",
+      "MLflow tracking & drift alerts",
     ],
-    existingStrengths: ["SQL & Data Modeling", "Pandas / NumPy", "Statistical Analysis", "Data Viz"],
+    existingStrengths: ["SQL & modeling", "Pandas & NumPy", "Statistical testing", "BI dashboards"],
     sampleModules: [
       {
-        title: "Packaging Models with Multi-Stage Docker",
-        description: "Build ultra-lean container images for PyTorch and Transformers inference engines.",
+        title: "Packaging Models with Docker",
+        description: "Create lean container images for PyTorch inference services.",
         tag: "Infrastructure",
         duration: "6.0 hrs",
         resourceType: "Interactive Lab",
       },
       {
-        title: "High-Throughput Model Serving with FastAPI",
-        description: "Asynchronous prediction endpoints with batching, Pydantic v2 schemas, and health probes.",
-        tag: "API Services",
+        title: "Model Serving with FastAPI",
+        description: "Build async prediction endpoints with Pydantic validation.",
+        tag: "API services",
         duration: "7.5 hrs",
         resourceType: "Documentation",
       },
       {
-        title: "Model Drift & Experiment Tracking with MLflow",
-        description: "Log hyperparameters, register artifacts, and set up automated alerts for inference degradation.",
+        title: "Experiment Tracking with MLflow",
+        description: "Log runs, register model artifacts, and monitor drift.",
         tag: "Observability",
         duration: "8.5 hrs",
-        resourceType: "Video Deep-Dive",
+        resourceType: "Video Guide",
       },
     ],
   },
   {
     id: "backend-to-cloud",
-    tabLabel: "Backend → Cloud Architect",
-    fromRole: "Backend Engineer (Java/Node)",
-    targetRole: "Staff Cloud Solutions Architect",
+    tabLabel: "Backend -> Cloud Architect",
+    icon: Cloud,
+    fromRole: "Backend Engineer (Java / Node)",
+    targetRole: "Cloud Platform Architect",
     matchScore: 81,
-    timeEstimate: "~26 hours • 3.5 weeks",
+    timeEstimate: "~26 hours · 3.5 weeks",
     identifiedGaps: [
-      "Terraform Infrastructure as Code (IaC)",
-      "Kubernetes Multi-Cluster Orchestration",
-      "Kafka Distributed Event Streaming",
+      "Terraform modules & state",
+      "Kubernetes ingress & Helm",
+      "Kafka event streaming",
     ],
-    existingStrengths: ["Microservice Design", "PostgreSQL / RDBMS", "Distributed Caching", "CI/CD Basics"],
+    existingStrengths: ["Service design", "PostgreSQL", "Redis caching", "CI/CD basics"],
     sampleModules: [
       {
-        title: "Modular Cloud Provisioning with Terraform",
-        description: "Author reusable modules, remote state locking with DynamoDB, and CI drift detection.",
-        tag: "DevOps & IaC",
+        title: "Modular Cloud Setup with Terraform",
+        description: "Write reusable modules with remote state locking and drift checks.",
+        tag: "Infrastructure",
         duration: "8.0 hrs",
         resourceType: "Interactive Lab",
       },
       {
-        title: "Kubernetes Ingress & Helm Deployments",
-        description: "Configuring ingress controllers, resource quotas, canary deployments, and persistent storage.",
-        tag: "Container Platform",
+        title: "Kubernetes Ingress & Helm Charts",
+        description: "Configure routing, resource quotas, and rolling deployments.",
+        tag: "Containers",
         duration: "9.5 hrs",
         resourceType: "Documentation",
       },
       {
-        title: "Fault-Tolerant Streaming with Apache Kafka",
-        description: "Partitioning strategies, consumer group rebalancing, and exactly-once processing semantics.",
-        tag: "Distributed Systems",
+        title: "Event Streaming with Apache Kafka",
+        description: "Design partitions, consumer groups, and delivery guarantees.",
+        tag: "Streaming",
         duration: "8.5 hrs",
-        resourceType: "Video Deep-Dive",
+        resourceType: "Video Guide",
       },
     ],
   },
   {
     id: "junior-to-sre",
-    tabLabel: "Junior Dev → Platform SRE",
-    fromRole: "Associate Software Engineer",
-    targetRole: "Site Reliability Engineer (SRE)",
+    tabLabel: "Junior Dev -> Platform SRE",
+    icon: Activity,
+    fromRole: "Software Engineer",
+    targetRole: "Site Reliability Engineer",
     matchScore: 68,
-    timeEstimate: "~20 hours • 3 weeks",
+    timeEstimate: "~20 hours · 3 weeks",
     identifiedGaps: [
-      "Prometheus & PromQL Metric Instrumentation",
-      "Distributed Tracing with OpenTelemetry",
-      "GitOps Automated Canary Rollouts (ArgoCD)",
+      "Prometheus & PromQL alerts",
+      "OpenTelemetry tracing",
+      "GitOps rollouts with ArgoCD",
     ],
-    existingStrengths: ["Linux CLI & Bash", "Git Workflow", "Web Protocols (HTTP/DNS)", "Basic Cloud Setup"],
+    existingStrengths: ["Linux & Bash", "Git workflows", "HTTP & DNS", "Basic cloud setup"],
     sampleModules: [
       {
-        title: "SLI/SLO Engineering with Prometheus",
-        description: "Author alerting rules, PromQL aggregations, and Grafana golden signal dashboards.",
+        title: "SLIs and SLOs with Prometheus",
+        description: "Write alerting rules, PromQL queries, and golden-signal views.",
         tag: "Monitoring",
         duration: "6.5 hrs",
         resourceType: "Interactive Lab",
       },
       {
-        title: "Full-Stack Tracing with OpenTelemetry",
-        description: "Instrument microservices with span context propagation and export traces to Jaeger.",
+        title: "Distributed Tracing with OpenTelemetry",
+        description: "Propagate trace context across services and inspect spans.",
         tag: "Observability",
         duration: "7.0 hrs",
         resourceType: "Documentation",
       },
       {
-        title: "Declarative GitOps with ArgoCD",
-        description: "Automated synchronization, progressive canary rollouts, and instant cluster rollbacks.",
-        tag: "Platform Delivery",
+        title: "GitOps Delivery with ArgoCD",
+        description: "Automate progressive rollouts and fast cluster rollbacks.",
+        tag: "Delivery",
         duration: "6.5 hrs",
-        resourceType: "Video Deep-Dive",
+        resourceType: "Video Guide",
       },
     ],
   },
 ];
 
+function ResourceIcon({ type }: { type: RoleScenario["sampleModules"][number]["resourceType"] }) {
+  if (type === "Interactive Lab") return <Terminal className="w-3.5 h-3.5 text-[#ea580c]" />;
+  if (type === "Video Guide") return <Video className="w-3.5 h-3.5 text-[#ea580c]" />;
+  return <BookOpen className="w-3.5 h-3.5 text-[#ea580c]" />;
+}
+
 export default function RoleTransitionShowcase() {
   const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState<string>("fe-to-ai");
+  const [activeGapIndex, setActiveGapIndex] = useState<number | null>(null);
+  const [completedPreviewSteps, setCompletedPreviewSteps] = useState<number[]>([]);
 
   const current = SCENARIOS.find((s) => s.id === selectedId) || SCENARIOS[0];
 
+  const handleSelectScenario = (id: string) => {
+    setSelectedId(id);
+    setActiveGapIndex(null);
+    setCompletedPreviewSteps([]);
+  };
+
+  const toggleModulePreview = (idx: number) => {
+    setCompletedPreviewSteps((prev) =>
+      prev.includes(idx) ? prev.filter((item) => item !== idx) : [...prev, idx]
+    );
+  };
+
+  const bonusPerStep = Math.round((100 - current.matchScore) / current.sampleModules.length);
+  const liveScore = Math.min(
+    100,
+    current.matchScore +
+      (completedPreviewSteps.length === current.sampleModules.length
+        ? 100 - current.matchScore
+        : completedPreviewSteps.length * bonusPerStep)
+  );
+
   return (
     <div className="w-full space-y-8">
-      {/* Scenario Pill Buttons */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+      {/* Smooth Spring Scenario Selector */}
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
         {SCENARIOS.map((sc) => {
           const isSelected = sc.id === selectedId;
+          const Icon = sc.icon;
           return (
-            <button
-              key={sc.id}
-              onClick={() => setSelectedId(sc.id)}
-              className={`relative px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer active:scale-95 select-none ${
-                isSelected
-                  ? "text-primary-foreground shadow-md font-bold"
-                  : "text-muted-foreground hover:text-foreground bg-card/70 hover:bg-card/90 border border-border/70 hover:border-border"
-              }`}
-            >
-              {isSelected && (
-                <motion.div
-                  layoutId="activeScenarioPill"
-                  className="absolute inset-0 bg-primary rounded-full -z-10 shadow-lg shadow-primary/25"
-                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                />
-              )}
-              <span>{sc.tabLabel}</span>
-            </button>
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => handleSelectScenario(sc.id)}
+                className={`relative isolate px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors duration-200 ${
+                  isSelected
+                    ? "text-white font-semibold"
+                    : "text-[#57534e] hover:text-[#09090b] bg-white/85 border border-[#e7e2dc] hover:border-[#09090b]/25"
+                }`}
+              >
+                {isSelected && (
+                  <motion.div
+                    layoutId="activeScenarioPill"
+                    className="absolute inset-0 z-0 bg-[#ea580c] rounded-xl shadow-sm"
+                    transition={{ type: "spring", stiffness: 360, damping: 30, mass: 0.8 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  <Icon className={`w-3.5 h-3.5 transition-colors ${isSelected ? "text-white" : "text-[#57534e]"}`} />
+                  <span>{sc.tabLabel}</span>
+                </span>
+              </button>
           );
         })}
       </div>
 
-      {/* Main Interactive App Mockup Window */}
-      <div className="rounded-2xl sm:rounded-3xl border border-border/80 bg-card/80 dark:bg-card/60 backdrop-blur-xl shadow-2xl overflow-hidden transition-all duration-300">
-        {/* Terminal / App Header Chrome */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border/60 bg-muted/40 text-xs font-mono">
-          <div className="flex items-center gap-2.5">
-            <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
-            <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
-            <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
-            <span className="text-muted-foreground ml-2 hidden sm:inline">
-              prepgrap://pipeline-delta/{current.id}
-            </span>
+      {/* Main Showcase Preview */}
+      <div className="rounded-2xl border border-[#e7e2dc] bg-white shadow-xl p-6 sm:p-8 space-y-6">
+        {/* Top Summary Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#57534e]">
+              <Compass className="w-3.5 h-3.5 text-[#ea580c]" />
+              <span>Transition</span>
+            </div>
+            <TextMorph as="div" className="text-sm font-semibold text-[#09090b]">
+              {current.fromRole}
+            </TextMorph>
+            <div className="flex items-center gap-1.5 text-xs text-[#ea580c] font-semibold">
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              <TextMorph as="span">{current.targetRole}</TextMorph>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-muted-foreground">Ready for Execution</span>
+
+          <div className="p-4 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] space-y-2">
+            <div className="flex items-center justify-between text-xs font-medium text-[#57534e]">
+              <span className="flex items-center gap-1.5">
+                <Gauge className="w-3.5 h-3.5 text-[#ea580c]" />
+                <span>Role match</span>
+              </span>
+              {completedPreviewSteps.length > 0 && (
+                <span className="text-emerald-700 font-semibold">
+                  +{liveScore - current.matchScore}% from steps
+                </span>
+              )}
+            </div>
+            <div className="flex items-baseline gap-2">
+              <TextMorph as="span" className="font-heading text-2xl font-bold text-[#09090b]">
+                {`${liveScore}%`}
+              </TextMorph>
+              <span className="text-xs text-emerald-700 font-medium">
+                {liveScore === 100 ? "ready" : "covered"}
+              </span>
+            </div>
+            <div className="w-full bg-[#e7e2dc] rounded-full h-1.5 overflow-hidden">
+              <motion.div
+                className="bg-[#ea580c] h-1.5 rounded-full"
+                animate={{ width: `${liveScore}%` }}
+                transition={{ type: "spring", stiffness: 280, damping: 28 }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#57534e]">
+              <Clock className="w-3.5 h-3.5 text-[#ea580c]" />
+              <span>Estimated study time</span>
+            </div>
+            <TextMorph as="div" className="text-sm font-semibold text-[#09090b]">
+              {current.timeEstimate}
+            </TextMorph>
+            <div className="text-xs text-[#57534e]">
+              Click a gap or step below to explore.
+            </div>
           </div>
         </div>
 
-        {/* Content Body with AnimatePresence */}
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25 }}
-            className="p-5 sm:p-8 space-y-6"
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            className="space-y-6"
           >
-            {/* Top Delta Summary Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Box 1: Origin vs Target */}
-              <div className="p-4 rounded-2xl bg-muted/30 border border-border/50 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Transition Scope
-                </div>
-                <div className="text-sm font-bold text-foreground">
-                  {current.fromRole}
-                </div>
-                <div className="flex items-center gap-2 text-xs text-primary font-semibold">
-                  <ArrowRight className="w-3.5 h-3.5" />
-                  <span>{current.targetRole}</span>
-                </div>
-              </div>
-
-              {/* Box 2: Overlap Score */}
-              <div className="p-4 rounded-2xl bg-muted/30 border border-border/50 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Baseline Competency Overlap
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black text-foreground">{current.matchScore}%</span>
-                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Strong Foundation
-                  </span>
-                </div>
-                <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
-                  <motion.div
-                    className="bg-gradient-to-r from-amber-500 to-emerald-500 h-1.5 rounded-full"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${current.matchScore}%` }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                  />
-                </div>
-              </div>
-
-              {/* Box 3: Projected Readiness */}
-              <div className="p-4 rounded-2xl bg-muted/30 border border-border/50 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Time to Role Readiness
-                </div>
-                <div className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-amber-500" />
-                  {current.timeEstimate}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Focuses strictly on missing 3 competencies.
-                </div>
-              </div>
-            </div>
-
-            {/* Missing Gaps vs Verified Strengths */}
+            {/* Gaps vs Existing Strengths */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Missing Skills (Delta) */}
-              <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-                    <Zap className="w-3.5 h-3.5" />
-                    Identified Competency Gaps (To Master)
-                  </div>
-                  <Badge variant="outline" className="text-[10px] bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 font-mono">
-                    {current.identifiedGaps.length} Gaps
-                  </Badge>
+              <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-200 space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#c2410c]">
+                  <span className="flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    <span>Skills to learn (hover to pair)</span>
+                  </span>
+                  <span className="font-mono">{current.identifiedGaps.length} gaps</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {current.identifiedGaps.map((gap, i) => (
-                    <span
-                      key={i}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-card border border-amber-500/30 text-foreground flex items-center gap-1.5 shadow-xs"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                      {gap}
-                    </span>
-                  ))}
+                  {current.identifiedGaps.map((gap, idx) => {
+                    const isHighlighted = activeGapIndex === idx;
+                    return (
+                      <button
+                        key={gap}
+                        type="button"
+                        onMouseEnter={() => setActiveGapIndex(idx)}
+                        onMouseLeave={() => setActiveGapIndex(null)}
+                        onClick={() => setActiveGapIndex(isHighlighted ? null : idx)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                          isHighlighted
+                            ? "bg-[#ea580c] text-white border-[#ea580c] shadow-xs -translate-y-0.5"
+                            : "bg-white border-orange-200 text-[#09090b] hover:border-[#ea580c]"
+                        }`}
+                      >
+                        {gap}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Existing Strengths */}
-              <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Recognized Strengths (Skipped)
-                  </div>
-                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-mono">
-                    {current.existingStrengths.length} Verified
-                  </Badge>
+              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
+                  <span>Recognized strengths (skipped)</span>
+                  <span className="font-mono">{current.existingStrengths.length} covered</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {current.existingStrengths.map((str, i) => (
+                  {current.existingStrengths.map((str) => (
                     <span
-                      key={i}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-card border border-emerald-500/30 text-muted-foreground flex items-center gap-1.5 shadow-xs"
+                      key={str}
+                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-emerald-200 text-[#57534e] flex items-center gap-1.5"
                     >
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                       {str}
                     </span>
                   ))}
@@ -354,67 +385,80 @@ export default function RoleTransitionShowcase() {
               </div>
             </div>
 
-            {/* Synthesized Pathway Modules */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-primary" />
-                  Synthesized Ordered Learning Pathway
-                </div>
-                <span className="text-xs text-muted-foreground font-mono">
-                  Prerequisites Automatically Sequenced
-                </span>
-              </div>
+            {/* Interactive Sequenced Modules */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {current.sampleModules.map((mod, idx) => {
+                const isPaired = activeGapIndex === idx;
+                const isDone = completedPreviewSteps.includes(idx);
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {current.sampleModules.map((mod, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-2xl bg-card/70 border border-border/70 hover:border-amber-500/40 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between space-y-3"
+                return (
+                  <button
+                    key={mod.title}
+                    type="button"
+                    onClick={() => toggleModulePreview(idx)}
+                    className={`p-4 rounded-xl border text-left flex flex-col justify-between space-y-3 transition-all duration-200 ${
+                      isDone
+                        ? "bg-emerald-50/60 border-emerald-300"
+                        : isPaired
+                          ? "bg-orange-50/70 border-[#ea580c] ring-2 ring-[#ea580c]/20 -translate-y-0.5 shadow-sm"
+                          : "bg-[#faf8f6] border-[#e7e2dc] hover:border-[#09090b]/25 hover:-translate-y-0.5"
+                    }`}
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-muted text-foreground">
-                          Step 0{idx + 1}
+                    <div className="space-y-1.5 w-full">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#57534e]">
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] transition-colors ${
+                              isDone
+                                ? "bg-emerald-600 text-white"
+                                : "bg-white border border-[#e7e2dc] text-[#09090b]"
+                            }`}
+                          >
+                            {isDone ? <Check className="w-2.5 h-2.5" /> : idx + 1}
+                          </span>
+                          <span>Step 0{idx + 1}</span>
                         </span>
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          {mod.duration}
-                        </span>
+                        <span>{mod.duration}</span>
                       </div>
-                      <h4 className="text-sm font-bold text-foreground leading-snug">
+                      <h4
+                        className={`font-heading text-sm font-semibold leading-snug ${
+                          isDone ? "line-through text-[#57534e]" : "text-[#09090b]"
+                        }`}
+                      >
                         {mod.title}
                       </h4>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-xs text-[#57534e] leading-relaxed">
                         {mod.description}
                       </p>
                     </div>
-
-                    <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-amber-600 dark:text-amber-400">{mod.tag}</span>
-                      <span className="text-muted-foreground font-mono">{mod.resourceType}</span>
+                    <div className="w-full pt-2 border-t border-[#e7e2dc] flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[#ea580c]">{mod.tag}</span>
+                      <span className="text-[#57534e] font-mono inline-flex items-center gap-1">
+                        <ResourceIcon type={mod.resourceType} />
+                        {mod.resourceType}
+                      </span>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Bar: Action */}
-            <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border/60">
-              <div className="text-xs text-muted-foreground flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                <span>Ready to generate your own personalized roadmap?</span>
-              </div>
-              <Button
-                size="sm"
-                onClick={() => navigate("/upload")}
-                className="w-full sm:w-auto rounded-xl px-5 py-2 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg hover:shadow-primary/20 active:scale-95 transition-all gap-1.5 cursor-pointer"
-              >
-                Scan Your Resume Now
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
+                  </button>
+                );
+              })}
             </div>
           </motion.div>
         </AnimatePresence>
+
+        {/* Bottom CTA */}
+        <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#e7e2dc]">
+          <span className="text-xs text-[#57534e]">
+            Want to see the exact gaps for your own resume?
+          </span>
+          <Button
+            size="sm"
+            onClick={() => navigate("/upload")}
+            className="w-full sm:w-auto rounded-lg px-5 text-xs font-semibold bg-[#ea580c] text-white hover:bg-[#c2410c] gap-1.5 group"
+          >
+            Analyze my resume
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          </Button>
+        </div>
       </div>
     </div>
   );

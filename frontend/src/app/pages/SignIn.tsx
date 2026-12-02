@@ -1,10 +1,16 @@
-import { motion } from "motion/react";
-import { Link, useNavigate } from "react-router";
-import { Brain, Mail, Lock, Eye, EyeOff, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { useState } from "react";
 import { loginUser } from "../services/api";
+
+function getSafeRedirectTarget(rawNext: string | null): string {
+  if (rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")) {
+    return rawNext;
+  }
+  return "/profile";
+}
 
 export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
@@ -13,6 +19,8 @@ export default function SignIn() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get("next");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +32,7 @@ export default function SignIn() {
     setLoading(true);
     try {
       await loginUser(email, password);
-      navigate("/profile");
+      navigate(getSafeRedirectTarget(nextParam));
     } catch (err: any) {
       setError(err.response?.data?.detail || "Invalid email or password.");
     } finally {
@@ -33,96 +41,99 @@ export default function SignIn() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-background via-background/95 to-muted/30 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex w-full max-w-4xl overflow-hidden rounded-3xl border border-border/70 bg-card/70 dark:bg-card/40 backdrop-blur-2xl shadow-2xl">
-        {/* Left Side: Branding */}
-        <div className="hidden w-1/2 flex-col justify-between bg-muted/20 p-10 lg:flex relative overflow-hidden">
-          <div className="relative z-10 space-y-6">
-            <Link to="/" className="inline-flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-md">
-                <Brain className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-black tracking-tight text-foreground">
-                PrepGrap
+    <div className="min-h-screen flex items-center justify-center site-warm-canvas px-4 py-12 sm:px-6 lg:px-8">
+      <div className="flex w-full max-w-4xl overflow-hidden rounded-2xl border border-[#e7e2dc] bg-white shadow-xl">
+        {/* Left Side: Obsidian + Burnt Orange Branding */}
+        <div
+          className="hidden w-1/2 flex-col justify-between p-10 lg:flex text-white"
+          style={{
+            backgroundColor: "#09090b",
+            backgroundImage:
+              "radial-gradient(120% 90% at 50% 100%, rgba(234,88,12,0.45) 0%, rgba(124,40,8,0.2) 45%, rgba(9,9,11,1) 85%)",
+          }}
+        >
+          <div className="space-y-6">
+            <Link to="/" className="inline-flex items-center gap-2">
+              <span className="font-heading font-bold text-lg tracking-tight flex items-center gap-1.5 text-white">
+                <span className="tracking-tighter">
+                  P<span className="text-[#f97316]">G</span>
+                </span>
+                <span className="opacity-25 font-normal">/</span>
+                <span>PrepGrap</span>
               </span>
             </Link>
 
-            <div className="space-y-3 pt-6">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5" />
-                Adaptive Career Onboarding
-              </div>
-              <h1 className="text-3xl font-black tracking-tight text-foreground leading-tight">
-                Master Your Growth Path.
+            <div className="space-y-3 pt-8">
+              <h1 className="font-heading text-3xl font-bold tracking-tight text-white leading-tight">
+                Pick up where you left off.
               </h1>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Log in to resume your skill-gap analyses, track completed modules, and access personalized pathways.
+              <p className="text-sm text-white/70 leading-relaxed">
+                Sign in to reopen your saved skill gap analyses and continue your study plan.
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 text-xs text-muted-foreground">
-            © 2026 PrepGrap. AI-driven skill mapping engine.
-          </div>
+          <div className="text-xs text-white/50">© 2026 PrepGrap</div>
         </div>
 
         {/* Right Side: Login Form */}
         <div className="flex w-full flex-col justify-center p-8 sm:p-12 lg:w-1/2">
-          <div className="w-full max-w-sm mx-auto space-y-8">
+          <div className="w-full max-w-sm mx-auto space-y-7">
             <div className="space-y-1">
-              <h2 className="text-3xl font-black tracking-tight text-foreground">
-                Sign In
+              <h2 className="font-heading text-3xl font-bold tracking-tight text-[#09090b]">
+                Sign in
               </h2>
-              <p className="text-xs text-muted-foreground">
-                Enter your credentials to access your dashboard
+              <p className="text-xs text-[#57534e]">
+                Enter your email and password to view saved plans
               </p>
             </div>
 
             <form className="space-y-5" onSubmit={handleLogin}>
               {error && (
-                <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium">
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-[#dc2626] text-xs font-medium">
                   {error}
                 </div>
               )}
 
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">
+                  <label className="text-xs font-semibold text-[#09090b]">
                     Email address
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#57534e]" />
                     <Input
                       placeholder="name@example.com"
                       type="email"
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="h-11 pl-10 rounded-xl bg-background/80 border-border/60 text-sm"
+                      className="h-11 pl-10 rounded-xl bg-[#faf8f6] border-[#e7e2dc] text-sm"
                       required
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-foreground">
+                  <label className="text-xs font-semibold text-[#09090b]">
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#57534e]" />
                     <Input
                       placeholder="••••••••"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="h-11 pl-10 pr-10 rounded-xl bg-background/80 border-border/60 text-sm"
+                      className="h-11 pl-10 pr-10 rounded-xl bg-[#faf8f6] border-[#e7e2dc] text-sm"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#57534e] hover:text-[#09090b]"
+                      aria-label="Toggle password visibility"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -133,20 +144,23 @@ export default function SignIn() {
               <Button
                 disabled={loading}
                 type="submit"
-                className="w-full h-11 rounded-xl font-bold bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:shadow-lg transition-all"
+                className="w-full h-11 rounded-xl font-semibold bg-[#09090b] text-white hover:bg-[#1c1917]"
               >
-                {loading ? "Signing In..." : "Sign In"}
+                {loading ? "Signing in..." : "Sign in"}
               </Button>
             </form>
 
-            <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
-              <Link to="/" className="hover:text-foreground flex items-center gap-1">
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
+            <div className="flex items-center justify-between text-xs text-[#57534e] pt-3 border-t border-[#e7e2dc]">
+              <Link to="/" className="hover:text-[#09090b] flex items-center gap-1">
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to home
               </Link>
               <div>
-                Not a member?{" "}
-                <Link to="/signup" className="font-bold text-primary hover:underline">
-                  Sign Up
+                No account?{" "}
+                <Link
+                  to={nextParam ? `/signup?next=${encodeURIComponent(nextParam)}` : "/signup"}
+                  className="font-semibold text-[#ea580c] hover:underline"
+                >
+                  Create one
                 </Link>
               </div>
             </div>

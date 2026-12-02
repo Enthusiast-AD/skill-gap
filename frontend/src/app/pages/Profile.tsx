@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { getMyRoadmaps, logoutUser, getSessionData } from "../services/api";
+import { useNavigate } from "react-router";
+import { getMyRoadmaps, logoutUser, getSessionData, deleteSession } from "../services/api";
 import { Button } from "../components/ui/button";
 import {
   LogOut,
-  Brain,
-  LayoutDashboard,
   Calendar,
-  Briefcase,
-  Sparkles,
   ArrowRight,
   Trash2,
   Loader2,
-  Clock,
+  Plus,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import { useAppContext } from "../context/AppContext";
@@ -22,6 +18,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null);
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
   const navigate = useNavigate();
   const { setSessionId, setAnalysisData, setPathwayData, setJobTitle, clearSession } = useAppContext();
 
@@ -33,8 +30,8 @@ export default function Profile() {
     try {
       const data = await getMyRoadmaps();
       setRoadmaps(data);
-    } catch (err) {
-      setError("Failed to load your roadmap history. Please verify your session.");
+    } catch {
+      setError("Could not load your saved plans. Please sign in again.");
     } finally {
       setLoading(false);
     }
@@ -44,6 +41,18 @@ export default function Profile() {
     logoutUser();
     clearSession();
     navigate("/signin");
+  };
+
+  const handleDelete = async (sessionId: string) => {
+    setDeletingSessionId(sessionId);
+    try {
+      await deleteSession(sessionId);
+      setRoadmaps((prev) => prev.filter((rm) => rm.session_id !== sessionId));
+    } catch {
+      setError("Could not delete that saved plan.");
+    } finally {
+      setDeletingSessionId(null);
+    }
   };
 
   const viewRoadmap = async (sessionId: string, jobTitle: string) => {
@@ -78,112 +87,114 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-muted/20">
+    <div className="min-h-screen site-warm-canvas text-[#09090b]">
       <Navbar />
 
       <main className="container mx-auto px-4 sm:px-6 py-10 max-w-5xl space-y-8">
-        {/* Profile Header Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl border border-border/70 bg-card/60 dark:bg-card/40 backdrop-blur-xl shadow-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-2xl border border-[#e7e2dc] bg-white shadow-sm">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              Your Career Workspace
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
-              Saved Analyses & Pathways
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#09090b]">
+              Saved study plans
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Review, track progress, and revisit generated learning roadmaps anytime.
+            <p className="text-xs sm:text-sm text-[#57534e]">
+              Reopen past analyses or delete plans you no longer need.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <Button
               onClick={() => navigate("/upload")}
-              className="rounded-full text-xs font-bold gap-1.5 bg-primary text-primary-foreground shadow-md shadow-primary/20"
+              className="rounded-lg text-xs font-semibold gap-1.5 bg-[#09090b] text-white hover:bg-[#1c1917]"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              New Scan
+              <Plus className="w-3.5 h-3.5" />
+              New scan
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleLogout}
-              className="rounded-full text-xs font-semibold gap-1.5 hover:text-destructive hover:bg-destructive/10"
+              className="rounded-lg text-xs font-medium gap-1.5 border-[#e7e2dc] hover:text-[#dc2626] hover:bg-red-50"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Sign Out
+              Sign out
             </Button>
           </div>
         </div>
 
-        {/* Content Section */}
         {loading ? (
           <div className="py-20 text-center space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
-            <p className="text-sm font-medium text-muted-foreground">Loading your analysis history...</p>
+            <Loader2 className="w-8 h-8 animate-spin text-[#ea580c] mx-auto" />
+            <p className="text-sm font-medium text-[#57534e]">Loading your saved plans...</p>
           </div>
         ) : error ? (
-          <div className="p-8 text-center rounded-3xl border border-destructive/30 bg-destructive/5 text-destructive space-y-3">
+          <div className="p-8 text-center rounded-2xl border border-red-200 bg-red-50 text-[#dc2626] space-y-3">
             <p className="font-semibold text-sm">{error}</p>
             <Button
               variant="outline"
               size="sm"
               onClick={() => navigate("/signin")}
-              className="rounded-xl text-xs"
+              className="rounded-lg text-xs"
             >
-              Sign In Again
+              Sign in again
             </Button>
           </div>
         ) : roadmaps.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl border border-dashed border-border/70 bg-card/40 backdrop-blur-xl space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <Brain className="w-7 h-7" />
-            </div>
+          <div className="p-12 text-center rounded-2xl border border-dashed border-[#e7e2dc] bg-white space-y-4">
             <div className="space-y-1">
-              <h3 className="text-xl font-bold text-foreground">No Roadmaps Saved Yet</h3>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-                Upload your resume and a job description to generate your first adaptive learning pathway.
+              <h3 className="font-heading text-xl font-bold text-[#09090b]">No saved plans yet</h3>
+              <p className="text-xs sm:text-sm text-[#57534e] max-w-md mx-auto">
+                Upload your resume and a job description to generate your first study plan.
               </p>
             </div>
             <Button
               onClick={() => navigate("/upload")}
-              className="rounded-2xl px-6 h-11 text-xs font-bold bg-primary text-primary-foreground"
+              className="rounded-xl px-6 h-10 text-xs font-semibold bg-[#09090b] text-white hover:bg-[#1c1917]"
             >
-              Start First Analysis
+              Analyze my resume
             </Button>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {roadmaps.map((rm) => {
               const isLoading = loadingSessionId === rm.session_id;
+              const isDeleting = deletingSessionId === rm.session_id;
 
               return (
                 <div
                   key={rm.session_id}
-                  className="p-6 rounded-3xl border border-border/70 bg-card/70 dark:bg-card/40 backdrop-blur-xl hover:border-primary/50 transition-all shadow-sm hover:shadow-md flex flex-col justify-between space-y-4 group"
+                  className="p-6 rounded-2xl border border-[#e7e2dc] bg-white hover:border-[#09090b]/25 transition-colors flex flex-col justify-between space-y-5"
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[11px] font-bold">
-                        <Briefcase className="w-3 h-3" />
-                        Target Role
-                      </span>
-                      <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
+                    <div className="flex items-center justify-between text-xs text-[#57534e]">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5" />
                         {new Date(rm.created_at).toLocaleDateString()}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(rm.session_id)}
+                        disabled={isDeleting}
+                        className="p-1.5 rounded-lg text-[#57534e] hover:text-[#dc2626] hover:bg-red-50 transition-colors"
+                        title="Delete saved plan"
+                        aria-label="Delete saved plan"
+                      >
+                        {isDeleting ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
                     </div>
 
-                    <h3 className="text-lg font-bold text-foreground line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                    <h3 className="font-heading text-lg font-semibold text-[#09090b] line-clamp-2 leading-snug">
                       {rm.job_title || "Untitled Role"}
                     </h3>
                   </div>
 
                   <Button
                     onClick={() => viewRoadmap(rm.session_id, rm.job_title)}
-                    disabled={isLoading}
-                    className="w-full rounded-2xl text-xs font-bold gap-2 bg-muted hover:bg-primary hover:text-primary-foreground text-foreground transition-all"
+                    disabled={isLoading || isDeleting}
+                    className="w-full rounded-xl text-xs font-semibold gap-2 bg-[#f5f2ee] hover:bg-[#09090b] hover:text-white text-[#09090b] transition-colors"
                   >
                     {isLoading ? (
                       <>
@@ -192,7 +203,7 @@ export default function Profile() {
                       </>
                     ) : (
                       <>
-                        Open Roadmap
+                        Open study plan
                         <ArrowRight className="w-3.5 h-3.5" />
                       </>
                     )}

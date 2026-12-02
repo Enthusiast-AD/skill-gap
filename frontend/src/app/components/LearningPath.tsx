@@ -1,7 +1,6 @@
 import React, { useMemo, useCallback, useState, useEffect } from 'react';
 import ReactFlow, {
   Controls,
-  Background,
   useNodesState,
   useEdgesState,
   addEdge,
@@ -9,7 +8,6 @@ import ReactFlow, {
   Connection,
   Edge,
   Node,
-  BackgroundVariant,
   Panel,
   useReactFlow,
   ReactFlowProvider,
@@ -17,7 +15,7 @@ import ReactFlow, {
 import dagre from 'dagre';
 import 'reactflow/dist/style.css';
 import confetti from 'canvas-confetti';
-import { Maximize2, LayoutGrid, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Maximize2, LayoutGrid, CheckCircle2 } from 'lucide-react';
 import { Button } from './ui/button';
 import RoadmapNode, { RoadmapNodeData } from './RoadmapNode';
 import { useAppContext } from '../context/AppContext';
@@ -107,7 +105,7 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
           particleCount: 40,
           spread: 60,
           origin: { x, y },
-          colors: ['#10b981', '#3b82f6', '#6366f1', '#ec4899'],
+          colors: ['#ea580c', '#f97316', '#10b981', '#09090b'],
         });
       }
     },
@@ -157,12 +155,12 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
           type: 'smoothstep',
           animated: true,
           style: {
-            stroke: 'rgba(99, 102, 241, 0.65)',
+            stroke: 'rgba(234, 88, 12, 0.75)',
             strokeWidth: 2.5,
           },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: 'rgb(99, 102, 241)',
+            color: '#ea580c',
             width: 16,
             height: 16,
           },
@@ -177,13 +175,13 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
           type: 'smoothstep',
           animated: true,
           style: {
-            stroke: 'rgba(148, 163, 184, 0.45)',
+            stroke: 'rgba(120, 113, 108, 0.45)',
             strokeWidth: 2,
             strokeDasharray: '5,5',
           },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: 'rgba(148, 163, 184, 0.7)',
+            color: 'rgba(120, 113, 108, 0.75)',
             width: 14,
             height: 14,
           },
@@ -237,7 +235,7 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
   ).length;
 
   return (
-    <div className="relative w-full h-[620px] rounded-3xl border border-border/70 bg-card/60 dark:bg-card/40 backdrop-blur-xl shadow-xl overflow-hidden transition-all duration-300">
+    <div className="relative w-full h-[620px] rounded-2xl border border-[#e7e2dc] bg-white shadow-sm overflow-hidden">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -250,26 +248,18 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.2}
         maxZoom={1.5}
-        className="transition-colors"
       >
         <Controls
-          className="!bg-background/90 !backdrop-blur-md !border !border-border/60 !rounded-2xl !shadow-lg [&>button]:!border-b-border/40 [&>button]:!text-foreground [&>button:hover]:!bg-muted"
+          className="!bg-white !border !border-[#e7e2dc] !rounded-xl !shadow-sm [&>button]:!border-b-[#e7e2dc] [&>button]:!text-[#09090b] [&>button:hover]:!bg-[#faf8f6]"
           showInteractive={false}
-        />
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1.5}
-          className="opacity-40 dark:opacity-30"
-          color="currentColor"
         />
 
         {/* Top Control Bar Panel */}
         <Panel position="top-right" className="flex items-center gap-2 m-4">
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-md border border-border/60 text-xs font-semibold shadow-sm">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#e7e2dc] text-xs font-medium text-[#09090b] shadow-xs">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>
-              {completedCount} of {pathwayData.modules.length} Completed
+              {completedCount} of {pathwayData.modules.length} completed
             </span>
           </div>
 
@@ -277,7 +267,7 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
             variant="outline"
             size="sm"
             onClick={toggleDirection}
-            className="rounded-full h-8 px-3 text-xs font-medium gap-1.5 bg-background/80 backdrop-blur-md border-border/60 shadow-sm hover:bg-muted"
+            className="rounded-lg h-8 px-3 text-xs font-medium gap-1.5 bg-white border-[#e7e2dc] shadow-xs hover:bg-[#faf8f6]"
             title="Toggle Layout Direction (Vertical / Horizontal)"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -290,7 +280,7 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
             variant="outline"
             size="icon"
             onClick={handleFitView}
-            className="rounded-full w-8 h-8 bg-background/80 backdrop-blur-md border-border/60 shadow-sm hover:bg-muted"
+            className="rounded-lg w-8 h-8 bg-white border-[#e7e2dc] shadow-xs hover:bg-[#faf8f6]"
             title="Reset Zoom & Fit to Screen"
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -299,8 +289,8 @@ function LearningPathFlow({ pathwayData, selectedOrder, onSelectModule }: Learni
 
         {/* Bottom Helper Hint Panel */}
         <Panel position="bottom-center" className="mb-3">
-          <div className="px-4 py-1.5 rounded-full bg-background/70 backdrop-blur-md border border-border/50 text-[11px] text-muted-foreground shadow-sm">
-            💡 Click on any node to view module details • Check mark to complete
+          <div className="px-4 py-1.5 rounded-lg bg-white border border-[#e7e2dc] text-[11px] text-[#57534e] shadow-xs">
+            Click a node to open its resources · Click the check mark to mark complete
           </div>
         </Panel>
       </ReactFlow>

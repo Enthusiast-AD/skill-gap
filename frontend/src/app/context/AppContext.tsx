@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import type { AnalyzeResponse, PathwayResponse } from '../services/api';
+import { SESSION_TOKEN_KEY, type AnalyzeResponse, type PathwayResponse } from '../services/api';
 
 const STORAGE_KEY = 'prepgrap_session_state';
 const THEME_KEY = 'prepgrap_theme';
@@ -15,6 +15,8 @@ interface StoredState {
 interface AppContextType {
   sessionId: string | null;
   setSessionId: (id: string | null) => void;
+  sessionToken: string | null;
+  setSessionToken: (token: string | null) => void;
   analysisData: AnalyzeResponse | null;
   setAnalysisData: (data: AnalyzeResponse | null) => void;
   pathwayData: PathwayResponse | null;
@@ -36,6 +38,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [sessionId, setSessionIdState] = useState<string | null>(null);
+  const [sessionToken, setSessionTokenState] = useState<string | null>(null);
   const [analysisData, setAnalysisDataState] = useState<AnalyzeResponse | null>(null);
   const [pathwayData, setPathwayDataState] = useState<PathwayResponse | null>(null);
   const [jobTitle, setJobTitleState] = useState<string>('');
@@ -51,6 +54,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     // Session restore
     try {
+      const storedToken = sessionStorage.getItem(SESSION_TOKEN_KEY);
+      if (storedToken) setSessionTokenState(storedToken);
       const stored = sessionStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed: StoredState = JSON.parse(stored);
@@ -117,6 +122,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSessionIdState(id);
   };
 
+  const setSessionToken = (token: string | null) => {
+    setSessionTokenState(token);
+    if (token) {
+      sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  };
+
   const setAnalysisData = (data: AnalyzeResponse | null) => {
     setAnalysisDataState(data);
   };
@@ -149,11 +163,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     setSessionIdState(null);
+    setSessionTokenState(null);
     setAnalysisDataState(null);
     setPathwayDataState(null);
     setJobTitleState('');
     setCompletedModules([]);
     sessionStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
     localStorage.removeItem(COMPLETED_MODULES_KEY);
   }, []);
 
@@ -162,6 +178,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         sessionId,
         setSessionId,
+        sessionToken,
+        setSessionToken,
         analysisData,
         setAnalysisData,
         pathwayData,

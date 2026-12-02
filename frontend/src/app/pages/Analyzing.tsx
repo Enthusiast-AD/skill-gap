@@ -1,17 +1,19 @@
 import { useEffect, useState, useRef } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { useNavigate } from "react-router";
 import {
-  Brain,
   FileSearch,
   Target,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
   RotateCcw,
   Clock,
+  Layers,
+  BookOpen,
 } from "lucide-react";
+import { BorderBeam } from "border-beam";
+import { TextMorph } from "torph/react";
 import { Progress } from "../components/ui/progress";
 import { Button } from "../components/ui/button";
 import { useAppContext } from "../context/AppContext";
@@ -22,7 +24,7 @@ export default function Analyzing() {
   const { sessionId, jobTitle, setAnalysisData, setPathwayData, isLoaded } = useAppContext();
   const [progress, setProgress] = useState(15);
   const [currentStep, setCurrentStep] = useState(0);
-  const [statusMessage, setStatusMessage] = useState("Initializing analysis engine...");
+  const [statusMessage, setStatusMessage] = useState("Reading uploaded files...");
   const [error, setError] = useState("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const effectRan = useRef(false);
@@ -30,27 +32,26 @@ export default function Analyzing() {
   const steps = [
     {
       icon: FileSearch,
-      title: "Document Parsing",
-      desc: "Extracting structured text, credentials & experience from your resume and job description",
+      title: "Reading files",
+      desc: "Extracting text from your resume and job description",
     },
     {
-      icon: Brain,
-      title: "AI Skill Extraction",
-      desc: "Identifying normalized technical proficiencies, tools, and competency levels",
+      icon: Layers,
+      title: "Extracting skills",
+      desc: "Identifying tools, frameworks, and experience levels",
     },
     {
       icon: Target,
-      title: "Gap Analysis Matrix",
-      desc: "Comparing current capabilities against required competencies to isolate priority gaps",
+      title: "Finding gaps",
+      desc: "Comparing your background against role requirements",
     },
     {
-      icon: Sparkles,
-      title: "Curriculum Synthesis",
-      desc: "Sequencing ordered learning modules, prerequisites, and resource tutorials",
+      icon: BookOpen,
+      title: "Building study plan",
+      desc: "Ordering modules and matching verified tutorials",
     },
   ];
 
-  // Elapsed timer
   useEffect(() => {
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
@@ -66,44 +67,39 @@ export default function Analyzing() {
 
     setError("");
     try {
-      // Step 0: Parsing
       setCurrentStep(0);
       setProgress(25);
-      setStatusMessage("Reading and parsing document contents...");
-      await new Promise((r) => setTimeout(r, 600));
+      setStatusMessage("Reading uploaded files...");
+      await new Promise((r) => setTimeout(r, 500));
 
-      // Step 1: AI Skills Extraction
       setCurrentStep(1);
       setProgress(45);
-      setStatusMessage("Analyzing professional background & role expectations...");
+      setStatusMessage("Extracting skills and experience...");
 
       const analysisResponse = await analyzeSkills(sessionId);
       setAnalysisData(analysisResponse);
 
-      // Step 2: Gap Analysis Matrix
       setCurrentStep(2);
       setProgress(75);
-      setStatusMessage("Calculating skill gaps, proficiencies, and role priorities...");
-      await new Promise((r) => setTimeout(r, 700));
+      setStatusMessage("Finding skill gaps and priorities...");
+      await new Promise((r) => setTimeout(r, 600));
 
-      // Step 3: Pathway Synthesis
       setCurrentStep(3);
       setProgress(90);
-      setStatusMessage("Curating step-by-step personalized learning pathway...");
+      setStatusMessage("Building your ordered study plan...");
 
       const pathwayResponse = await generatePathway(sessionId);
       setPathwayData(pathwayResponse);
 
-      // Complete
       setProgress(100);
-      setStatusMessage("Analysis complete! Preparing results...");
+      setStatusMessage("Done. Opening your results...");
 
       setTimeout(() => {
         navigate("/results");
-      }, 700);
+      }, 600);
     } catch (err: any) {
       console.error("Analysis pipeline error:", err);
-      const msg = err.response?.data?.detail || "An unexpected error occurred during profile analysis.";
+      const msg = err.response?.data?.detail || "An unexpected error occurred during analysis.";
       setError(msg);
     }
   };
@@ -122,171 +118,151 @@ export default function Analyzing() {
   }, [sessionId, isLoaded, navigate]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-muted/30 flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen site-warm-canvas text-[#09090b] flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-xl">
-        <motion.div
-          initial={{ scale: 0.96, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.4 }}
-          className="rounded-3xl border border-border/70 bg-card/70 dark:bg-card/50 backdrop-blur-2xl p-6 sm:p-10 shadow-2xl text-center relative overflow-hidden"
+        <BorderBeam
+          colorVariant="colorful"
+          theme="light"
+          size="line"
+          duration={5}
+          active={!error}
+          strength={0.95}
+          borderRadius={24}
         >
-          {/* Ambient Glow Orb */}
-          <div className="absolute -top-20 -left-20 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-20 -right-20 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+          <motion.div
+            initial={{ scale: 0.97, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.35 }}
+            className="rounded-3xl border border-[#e7e2dc] bg-white p-6 sm:p-10 shadow-xl text-center"
+          >
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#09090b] mb-2">
+              Analyzing your profile
+            </h1>
+            <p className="text-sm text-[#57534e] mb-6">
+              Checking requirements for{" "}
+              <span className="font-semibold text-[#09090b]">
+                {jobTitle || "your target role"}
+              </span>
+            </p>
 
-          {/* Animated Central Icon */}
-          <div className="relative mb-6 inline-block">
-            <motion.div
-              animate={{
-                scale: [1, 1.06, 1],
-                rotate: [0, 4, -4, 0],
-              }}
-              transition={{
-                duration: 3,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center shadow-xl shadow-primary/20 mx-auto"
-            >
-              <Brain className="w-10 h-10 text-primary-foreground" />
-            </motion.div>
-            <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-background"></span>
-            </span>
-          </div>
-
-          {/* Header titles */}
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground mb-2">
-            Analyzing Your Profile
-          </h1>
-          <p className="text-sm text-muted-foreground mb-6">
-            Evaluating competencies for{" "}
-            <span className="font-semibold text-foreground">
-              {jobTitle || "your target role"}
-            </span>
-          </p>
-
-          {/* Error State Banner */}
-          {error ? (
-            <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30 text-destructive text-sm text-left mb-6 space-y-3">
-              <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-bold">Analysis Interrupted</p>
-                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{error}</p>
+            {error ? (
+              <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-[#dc2626] text-sm text-left mb-2 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="font-semibold">Analysis failed</p>
+                    <p className="text-xs text-[#57534e] mt-0.5 leading-relaxed">{error}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate("/upload")}
+                    className="rounded-lg text-xs gap-1.5"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Back to upload
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setError("");
+                      runAnalysisPipeline();
+                    }}
+                    className="rounded-lg text-xs gap-1.5 bg-[#09090b] text-white hover:bg-[#1c1917]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Retry
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-2 justify-end pt-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate("/upload")}
-                  className="rounded-xl text-xs gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Return to Upload
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setError("");
-                    runAnalysisPipeline();
-                  }}
-                  className="rounded-xl text-xs gap-1.5 bg-primary text-primary-foreground"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Retry
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Progress meter */}
-              <div className="mb-8 space-y-2">
-                <div className="flex justify-between items-center text-xs font-semibold text-muted-foreground">
-                  <span className="truncate pr-2">{statusMessage}</span>
-                  <span className="font-mono text-primary font-bold">{Math.round(progress)}%</span>
+            ) : (
+              <>
+                <div className="mb-8 space-y-2">
+                  <div className="flex justify-between items-center text-xs font-medium text-[#57534e]">
+                    <TextMorph as="span" className="truncate pr-2 text-[#09090b]">
+                      {statusMessage}
+                    </TextMorph>
+                    <TextMorph as="span" className="font-mono text-[#ea580c] font-semibold">
+                      {`${Math.round(progress)}%`}
+                    </TextMorph>
+                  </div>
+                  <Progress value={progress} className="h-2 rounded-full" />
+                  <div className="flex justify-between items-center text-[11px] text-[#57534e] pt-1">
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {elapsedSeconds}s elapsed
+                    </span>
+                    <span>Usually finishes in 5-10 seconds</span>
+                  </div>
                 </div>
-                <Progress value={progress} className="h-2 rounded-full" />
-                <div className="flex justify-between items-center text-[11px] text-muted-foreground/80 pt-1">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {elapsedSeconds}s elapsed
-                  </span>
-                  <span>Usually completes in ~5-10 seconds</span>
-                </div>
-              </div>
 
-              {/* Four Pipeline Step Cards */}
-              <div className="space-y-3 text-left mb-6">
-                {steps.map((step, idx) => {
-                  const Icon = step.icon;
-                  const isPast = idx < currentStep;
-                  const isCurrent = idx === currentStep;
+                <div className="space-y-3 text-left mb-6">
+                  {steps.map((step, idx) => {
+                    const Icon = step.icon;
+                    const isPast = idx < currentStep;
+                    const isCurrent = idx === currentStep;
 
-                  return (
-                    <motion.div
-                      key={step.title}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: idx * 0.08 }}
-                      className={`flex items-center gap-3.5 p-3 rounded-2xl border transition-all duration-300 ${
-                        isCurrent
-                          ? "border-primary/60 bg-primary/5 shadow-sm"
-                          : isPast
-                            ? "border-emerald-500/30 bg-emerald-500/[0.03]"
-                            : "border-border/40 bg-muted/20 opacity-50"
-                      }`}
-                    >
+                    return (
                       <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${
-                          isPast
-                            ? "bg-emerald-500 text-white"
-                            : isCurrent
-                              ? "bg-primary text-primary-foreground animate-pulse"
-                              : "bg-muted text-muted-foreground"
+                        key={step.title}
+                        className={`flex items-center gap-3.5 p-3.5 rounded-xl border transition-colors ${
+                          isCurrent
+                            ? "border-[#ea580c]/50 bg-orange-50/70"
+                            : isPast
+                              ? "border-emerald-200 bg-emerald-50/50"
+                              : "border-[#e7e2dc] bg-[#faf8f6] opacity-60"
                         }`}
                       >
-                        {isPast ? (
-                          <CheckCircle2 className="w-5 h-5 text-white" />
-                        ) : (
-                          <Icon className="w-4 h-4" />
-                        )}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <p className={`text-xs font-bold ${isCurrent ? "text-primary" : "text-foreground"}`}>
-                            {step.title}
-                          </p>
-                          {isCurrent && (
-                            <span className="text-[10px] font-semibold text-primary animate-pulse">
-                              Processing...
-                            </span>
+                        <div
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                            isPast
+                              ? "bg-emerald-600 text-white"
+                              : isCurrent
+                                ? "bg-[#ea580c] text-white"
+                                : "bg-[#e7e2dc] text-[#57534e]"
+                          }`}
+                        >
+                          {isPast ? (
+                            <CheckCircle2 className="w-5 h-5" />
+                          ) : (
+                            <Icon className="w-4 h-4" />
                           )}
                         </div>
-                        <p className="text-[11px] text-muted-foreground truncate">{step.desc}</p>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
 
-              {/* Cancel Button */}
-              <div className="pt-2 border-t border-border/40 flex justify-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate("/upload")}
-                  className="text-xs text-muted-foreground hover:text-foreground rounded-full"
-                >
-                  Cancel and return to upload
-                </Button>
-              </div>
-            </>
-          )}
-        </motion.div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold text-[#09090b]">
+                              {step.title}
+                            </p>
+                            {isCurrent && (
+                              <span className="text-[11px] font-medium text-[#ea580c]">
+                                Working...
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#57534e] truncate">{step.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 border-t border-[#e7e2dc] flex justify-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate("/upload")}
+                    className="text-xs text-[#57534e] hover:text-[#09090b] rounded-lg"
+                  >
+                    Cancel and return to upload
+                  </Button>
+                </div>
+              </>
+            )}
+          </motion.div>
+        </BorderBeam>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { useNavigate } from "react-router";
 import {
   ArrowLeft,
@@ -8,17 +8,14 @@ import {
   AlertTriangle,
   TrendingUp,
   Clock,
-  Sparkles,
-  Award,
   Layers,
   ChevronDown,
   ChevronUp,
   Lightbulb,
 } from "lucide-react";
+import { TextMorph } from "torph/react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
-import { Badge } from "../components/ui/badge";
-import { Progress } from "../components/ui/progress";
 import Navbar from "../components/Navbar";
 import { useAppContext } from "../context/AppContext";
 
@@ -55,16 +52,25 @@ export default function Results() {
     return true;
   });
 
+  const filterTitle =
+    filterTab === "all"
+      ? `All gaps (${skillGaps.length})`
+      : filterTab === "missing"
+        ? `Missing skills (${missingGaps.length})`
+        : filterTab === "improve"
+          ? `Needs upgrade (${improvementGaps.length})`
+          : `Existing skills (${resumeSkills.length})`;
+
   const getPriorityStyle = (priority: string) => {
     switch (priority.toLowerCase()) {
       case "high":
-        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
+        return "bg-red-50 text-[#dc2626] border-red-200";
       case "medium":
-        return "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30";
+        return "bg-orange-50 text-[#ea580c] border-orange-200";
       case "low":
-        return "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30";
+        return "bg-[#faf8f6] text-[#57534e] border-[#e7e2dc]";
       default:
-        return "bg-muted text-muted-foreground border-border";
+        return "bg-[#faf8f6] text-[#57534e] border-[#e7e2dc]";
     }
   };
 
@@ -82,122 +88,126 @@ export default function Results() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-muted/20">
+    <div className="min-h-screen site-warm-canvas text-[#09090b]">
       <Navbar />
 
       <main className="container mx-auto px-4 sm:px-6 py-8 max-w-6xl">
         <motion.div
-          initial={{ y: 15, opacity: 0 }}
+          initial={{ y: 12, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.35 }}
           className="space-y-8"
         >
           {/* Header Action Bar */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => navigate("/upload")}
-              className="gap-2 text-muted-foreground hover:text-foreground"
+              className="gap-2 text-[#57534e] hover:text-[#09090b]"
             >
               <ArrowLeft className="w-4 h-4" />
-              Upload New Documents
+              New upload
             </Button>
             <Button
               onClick={() => navigate("/roadmap")}
               size="sm"
-              className="rounded-full px-5 font-bold gap-2 bg-primary text-primary-foreground shadow-md shadow-primary/20 group"
+              className="rounded-lg px-5 font-semibold gap-2 bg-[#09090b] text-white hover:bg-[#1c1917] group"
             >
-              View Learning Roadmap
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              Open study plan
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Button>
           </div>
 
           {/* Title Banner */}
-          <div className="p-6 sm:p-10 rounded-3xl border border-border/70 bg-card/60 dark:bg-card/40 backdrop-blur-xl shadow-lg relative overflow-hidden">
+          <div className="p-6 sm:p-9 rounded-2xl border border-[#e7e2dc] bg-white shadow-sm">
             <div className="max-w-2xl space-y-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Analysis Complete
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-foreground">
-                Skill Gap Matrix
+              <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#09090b]">
+                Skill gap breakdown
               </h1>
-              <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
+              <p className="text-[#57534e] text-sm sm:text-base leading-relaxed">
                 Role assessment for{" "}
-                <span className="font-bold text-foreground">
-                  {jobTitle || "Target Position"}
+                <span className="font-semibold text-[#09090b]">
+                  {jobTitle || "Target role"}
                 </span>
-                . Review identified gaps below and see how they map directly to your roadmap.
+                . Review what is missing and what needs deeper experience before opening your study plan.
               </p>
             </div>
           </div>
 
-          {/* 4 Summary Metric Cards */}
+          {/* Summary Metrics */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className="p-5 rounded-2xl border-border/60 bg-card/70 backdrop-blur-md shadow-sm">
+            <Card className="p-5 rounded-2xl border-[#e7e2dc] bg-white shadow-xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-muted-foreground">Total Gaps</span>
-                <Layers className="w-4 h-4 text-primary" />
+                <span className="text-xs font-medium text-[#57534e]">Total gaps</span>
+                <Layers className="w-4 h-4 text-[#09090b]" />
               </div>
-              <div className="text-3xl font-black text-foreground">{skillGaps.length}</div>
-              <p className="text-[11px] text-muted-foreground mt-1">To bridge for full alignment</p>
+              <div className="font-heading text-3xl font-bold text-[#09090b]">{skillGaps.length}</div>
+              <p className="text-[11px] text-[#57534e] mt-1">Topics to cover</p>
             </Card>
 
-            <Card className="p-5 rounded-2xl border-border/60 bg-card/70 backdrop-blur-md shadow-sm">
+            <Card className="p-5 rounded-2xl border-[#e7e2dc] bg-white shadow-xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-muted-foreground">High Priority</span>
-                <AlertTriangle className="w-4 h-4 text-rose-500" />
+                <span className="text-xs font-medium text-[#57534e]">High priority</span>
+                <AlertTriangle className="w-4 h-4 text-[#dc2626]" />
               </div>
-              <div className="text-3xl font-black text-rose-600 dark:text-rose-400">
+              <div className="font-heading text-3xl font-bold text-[#dc2626]">
                 {highPriorityGaps.length}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Mandatory core requisites</p>
+              <p className="text-[11px] text-[#57534e] mt-1">Mandatory requirements</p>
             </Card>
 
-            <Card className="p-5 rounded-2xl border-border/60 bg-card/70 backdrop-blur-md shadow-sm">
+            <Card className="p-5 rounded-2xl border-[#e7e2dc] bg-white shadow-xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-muted-foreground">To Upgrade</span>
-                <TrendingUp className="w-4 h-4 text-sky-500" />
+                <span className="text-xs font-medium text-[#57534e]">To upgrade</span>
+                <TrendingUp className="w-4 h-4 text-[#ea580c]" />
               </div>
-              <div className="text-3xl font-black text-sky-600 dark:text-sky-400">
+              <div className="font-heading text-3xl font-bold text-[#ea580c]">
                 {improvementGaps.length}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Foundations already present</p>
+              <p className="text-[11px] text-[#57534e] mt-1">Foundations present</p>
             </Card>
 
-            <Card className="p-5 rounded-2xl border-border/60 bg-card/70 backdrop-blur-md shadow-sm">
+            <Card className="p-5 rounded-2xl border-[#e7e2dc] bg-white shadow-xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-muted-foreground">Est. Pathway Time</span>
-                <Clock className="w-4 h-4 text-indigo-500" />
+                <span className="text-xs font-medium text-[#57534e]">Study time</span>
+                <Clock className="w-4 h-4 text-[#09090b]" />
               </div>
-              <div className="text-3xl font-black text-indigo-600 dark:text-indigo-400">
+              <div className="font-heading text-3xl font-bold text-[#09090b]">
                 {totalHours}h
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Curated study & lab hours</p>
+              <p className="text-[11px] text-[#57534e] mt-1">Estimated hours</p>
             </Card>
           </div>
 
-          {/* AI Strategic Reasoning Trace Card */}
+          {/* Reasoning Card */}
           {analysisData.reasoning_trace && (
-            <Card className="p-6 rounded-3xl border-primary/20 bg-primary/[0.03] backdrop-blur-xl shadow-sm">
-              <div className="flex items-center justify-between cursor-pointer" onClick={() => setShowReasoning(!showReasoning)}>
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+            <Card className="p-6 rounded-2xl border-[#e7e2dc] bg-white shadow-xs">
+              <button
+                type="button"
+                className="w-full flex items-center justify-between text-left"
+                onClick={() => setShowReasoning(!showReasoning)}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-orange-50 text-[#ea580c] flex items-center justify-center shrink-0">
                     <Lightbulb className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-foreground">AI Strategic Assessment Rationale</h3>
-                    <p className="text-xs text-muted-foreground">Detailed contextual rationale from candidate profile vs role requirements</p>
+                    <h3 className="font-heading text-sm font-semibold text-[#09090b]">
+                      Why these gaps were flagged
+                    </h3>
+                    <p className="text-xs text-[#57534e]">
+                      Summary of how your resume compares to the listing
+                    </p>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" className="rounded-full w-8 h-8">
+                <span className="text-[#57534e]">
                   {showReasoning ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                </Button>
-              </div>
+                </span>
+              </button>
 
               {showReasoning && (
-                <div className="mt-4 pt-4 border-t border-primary/10 text-xs sm:text-sm text-foreground/90 leading-relaxed font-sans">
+                <div className="mt-4 pt-4 border-t border-[#e7e2dc] text-sm text-[#57534e] leading-relaxed">
                   {analysisData.reasoning_trace}
                 </div>
               )}
@@ -205,77 +215,55 @@ export default function Results() {
           )}
 
           {/* Filter Tab Bar */}
-          <div className="flex items-center gap-2 border-b border-border/60 pb-3 overflow-x-auto">
-            <button
-              onClick={() => setFilterTab("all")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                filterTab === "all"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              All Gaps ({skillGaps.length})
-            </button>
-            <button
-              onClick={() => setFilterTab("missing")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                filterTab === "missing"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              Missing Skills ({missingGaps.length})
-            </button>
-            <button
-              onClick={() => setFilterTab("improve")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                filterTab === "improve"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              Needs Improvement ({improvementGaps.length})
-            </button>
-            <button
-              onClick={() => setFilterTab("mastered")}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                filterTab === "mastered"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              Mastered Strengths ({resumeSkills.length})
-            </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e7e2dc] pb-3">
+            <TextMorph as="h2" className="font-heading text-lg font-semibold text-[#09090b]">
+              {filterTitle}
+            </TextMorph>
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {[
+                { key: "all", label: `All (${skillGaps.length})` },
+                { key: "missing", label: `Missing (${missingGaps.length})` },
+                { key: "improve", label: `Upgrade (${improvementGaps.length})` },
+                { key: "mastered", label: `Existing (${resumeSkills.length})` },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setFilterTab(t.key as typeof filterTab)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                    filterTab === t.key
+                      ? "bg-[#09090b] text-white"
+                      : "text-[#57534e] hover:text-[#09090b] hover:bg-white"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Section: Filtered Skills List */}
+          {/* Filtered Skills List */}
           {filterTab === "mastered" ? (
-            <div className="space-y-4">
-              <h3 className="text-lg font-bold text-foreground">Skills Verified in Your Resume</h3>
-              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {resumeSkills.map((s) => (
-                  <Card
-                    key={s.skill}
-                    className="p-4 rounded-2xl border-emerald-500/30 bg-emerald-500/[0.03] flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                      <div>
-                        <p className="text-sm font-bold text-foreground capitalize">{s.skill}</p>
-                        <p className="text-[11px] text-muted-foreground capitalize">
-                          {s.level} level {s.years ? `• ${s.years} yrs` : ""}
-                        </p>
-                      </div>
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {resumeSkills.map((s) => (
+                <Card
+                  key={s.skill}
+                  className="p-4 rounded-xl border-emerald-200 bg-white flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-[#09090b] capitalize">{s.skill}</p>
+                      <p className="text-xs text-[#57534e] capitalize">
+                        {s.level} {s.years ? `· ${s.years} yrs` : ""}
+                      </p>
                     </div>
-                    <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
-                      Verified
-                    </Badge>
-                  </Card>
-                ))}
-              </div>
+                  </div>
+                  <span className="text-[11px] font-medium text-emerald-700">Covered</span>
+                </Card>
+              ))}
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               {filteredGaps.map((gap) => {
                 const isMissing = gap.gap_type === "missing";
                 const currPct = getProficiencyPercentage(gap.current);
@@ -284,60 +272,60 @@ export default function Results() {
                 return (
                   <Card
                     key={gap.skill}
-                    className="p-5 rounded-2xl border-border/70 bg-card/70 dark:bg-card/40 backdrop-blur-xl hover:border-primary/40 transition-all shadow-sm"
+                    className="p-5 rounded-xl border-[#e7e2dc] bg-white shadow-2xs"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      {/* Left: Icon, Title & Explanation */}
                       <div className="flex items-start gap-3.5 min-w-0 flex-1">
                         <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                             isMissing
-                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                              : "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                              ? "bg-red-50 text-[#dc2626]"
+                              : "bg-orange-50 text-[#ea580c]"
                           }`}
                         >
                           {isMissing ? (
-                            <AlertTriangle className="w-5 h-5" />
+                            <AlertTriangle className="w-4 h-4" />
                           ) : (
-                            <TrendingUp className="w-5 h-5" />
+                            <TrendingUp className="w-4 h-4" />
                           )}
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <h3 className="text-base sm:text-lg font-bold text-foreground capitalize">
+                          <div className="flex flex-wrap items-center gap-2.5 mb-1">
+                            <h3 className="font-heading text-base font-semibold text-[#09090b] capitalize">
                               {gap.skill}
                             </h3>
-                            <Badge variant="outline" className={`text-[10px] uppercase font-bold ${getPriorityStyle(gap.priority)}`}>
+                            <span
+                              className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${getPriorityStyle(gap.priority)}`}
+                            >
                               {gap.priority} priority
-                            </Badge>
-                            <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                              {isMissing ? "Missing" : "Needs Upgrade"}
-                            </Badge>
+                            </span>
+                            <span className="text-[11px] text-[#57534e]">
+                              {isMissing ? "Missing" : "Needs upgrade"}
+                            </span>
                           </div>
 
-                          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                          <p className="text-xs sm:text-sm text-[#57534e] leading-relaxed">
                             {isMissing
-                              ? "This skill is required for the role but not evidenced in your resume background."
-                              : `Upgrade current proficiency from ${gap.current} to target ${gap.target} tier.`}
+                              ? "Required for the role and not evidenced in your resume."
+                              : `Upgrade proficiency from ${gap.current} to ${gap.target}.`}
                           </p>
                         </div>
                       </div>
 
-                      {/* Right: Proficiency Comparison Meter */}
                       {!isMissing && gap.current && gap.target && (
-                        <div className="w-full sm:w-56 pt-2 sm:pt-0">
-                          <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mb-1.5">
+                        <div className="w-full sm:w-52 pt-1 sm:pt-0">
+                          <div className="flex items-center justify-between text-[11px] font-medium text-[#57534e] mb-1.5">
                             <span className="capitalize">Now: {gap.current}</span>
-                            <span className="capitalize text-primary">Goal: {gap.target}</span>
+                            <span className="capitalize text-[#ea580c]">Target: {gap.target}</span>
                           </div>
-                          <div className="relative h-2 w-full bg-muted rounded-full overflow-hidden">
+                          <div className="relative h-1.5 w-full bg-[#f5f2ee] rounded-full overflow-hidden">
                             <div
-                              className="absolute top-0 left-0 h-full bg-muted-foreground/40 rounded-full"
+                              className="absolute top-0 left-0 h-full bg-[#a8a29e] rounded-full"
                               style={{ width: `${currPct}%` }}
                             />
                             <div
-                              className="absolute top-0 left-0 h-full bg-primary opacity-80 rounded-full"
+                              className="absolute top-0 left-0 h-full bg-[#ea580c] opacity-80 rounded-full"
                               style={{ width: `${targetPct}%` }}
                             />
                           </div>
@@ -351,22 +339,22 @@ export default function Results() {
           )}
 
           {/* Bottom Call to Action */}
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-primary/10 via-background to-accent/10 border border-border/60">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#09090b] text-white flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
-              <h3 className="text-xl font-bold text-foreground">
-                Transform these gaps into an actionable pathway
+              <h3 className="font-heading text-xl font-bold text-white">
+                Turn these gaps into an ordered study plan
               </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                Your personalized curriculum sequences these topics from fundamentals to production practice.
+              <p className="text-xs sm:text-sm text-white/70">
+                Follow the prerequisite order with verified docs and video courses.
               </p>
             </div>
             <Button
               onClick={() => navigate("/roadmap")}
               size="lg"
-              className="rounded-2xl px-8 h-12 text-sm font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/20 gap-2 flex-shrink-0 group"
+              className="rounded-xl px-6 h-11 text-sm font-semibold bg-[#f97316] text-white hover:bg-[#ea580c] gap-2 shrink-0 group"
             >
-              Explore Interactive Roadmap
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              Open study plan
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Button>
           </div>
         </motion.div>

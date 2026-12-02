@@ -1,5 +1,4 @@
 import { useEffect, useState, useRef } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router";
 import LearningPath from "../components/LearningPath";
 import Navbar from "../components/Navbar";
@@ -10,17 +9,14 @@ import {
   CheckCircle2,
   ExternalLink,
   Search,
-  Filter,
   Share2,
   Download,
-  Sparkles,
   Trophy,
   Play,
   Check,
 } from "lucide-react";
+import { TextMorph } from "torph/react";
 import { Button } from "../components/ui/button";
-import { Card } from "../components/ui/card";
-import { Badge } from "../components/ui/badge";
 import { Input } from "../components/ui/input";
 import { Progress } from "../components/ui/progress";
 import {
@@ -31,15 +27,6 @@ import {
 } from "../components/ui/accordion";
 import { useAppContext } from "../context/AppContext";
 import confetti from "canvas-confetti";
-
-const extractYouTubeId = (url: string | undefined): string | null => {
-  if (!url) return null;
-  const match = url.match(
-    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
-  );
-  return match ? match[1] : null;
-};
-
 import { getResolvedResource } from "../services/resourceService";
 
 export default function Roadmap() {
@@ -63,7 +50,7 @@ export default function Roadmap() {
   const totalHours = pathwayData.estimated_hours || modules.reduce((sum, m) => sum + m.duration_hours, 0);
 
   const completedCount = modules.filter((m) => completedModules.includes(m.order)).length;
-  const progressPercent = Math.round((completedCount / modules.length) * 100);
+  const progressPercent = modules.length > 0 ? Math.round((completedCount / modules.length) * 100) : 0;
 
   const handleSelectModule = (order: number) => {
     setSelectedOrder(order);
@@ -77,10 +64,9 @@ export default function Roadmap() {
     e.stopPropagation();
     const nowDone = toggleModuleCompletion(order);
     if (nowDone && completedCount + 1 === modules.length) {
-      // Grand celebration when 100% completed
       confetti({
-        particleCount: 100,
-        spread: 80,
+        particleCount: 90,
+        spread: 70,
         origin: { y: 0.6 },
       });
     }
@@ -93,13 +79,18 @@ export default function Roadmap() {
   };
 
   const handleExportJSON = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(pathwayData, null, 2));
+    const blob = new Blob([JSON.stringify(pathwayData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
     const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `roadmap-${jobTitle ? jobTitle.toLowerCase().replace(/\s+/g, "-") : "learning-pathway"}.json`);
+    downloadAnchor.setAttribute("href", url);
+    downloadAnchor.setAttribute(
+      "download",
+      `study-plan-${jobTitle ? jobTitle.toLowerCase().replace(/\s+/g, "-") : "roadmap"}.json`
+    );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    URL.revokeObjectURL(url);
   };
 
   const filteredModules = modules.filter((mod) => {
@@ -114,34 +105,34 @@ export default function Roadmap() {
     return matchesSearch && matchesDiff;
   });
 
-  const getDifficultyBadge = (difficulty: string) => {
+  const getDifficultyStyle = (difficulty: string) => {
     switch (difficulty.toLowerCase()) {
       case "beginner":
-        return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
       case "intermediate":
-        return "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30";
+        return "bg-orange-50 text-[#ea580c] border-orange-200";
       case "advanced":
-        return "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30";
+        return "bg-[#09090b] text-white border-[#09090b]";
       default:
-        return "bg-muted text-muted-foreground border-border";
+        return "bg-[#faf8f6] text-[#57534e] border-[#e7e2dc]";
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-muted/20">
+    <div className="min-h-screen site-warm-canvas text-[#09090b]">
       <Navbar />
 
       <main className="container mx-auto px-4 sm:px-6 py-8 max-w-7xl">
-        {/* Navigation Breadcrumb */}
-        <div className="flex items-center justify-between mb-6">
+        {/* Top Action Bar */}
+        <div className="flex items-center justify-between mb-6 gap-4">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate("/results")}
-            className="gap-2 text-muted-foreground hover:text-foreground"
+            className="gap-2 text-[#57534e] hover:text-[#09090b]"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Gap Analysis
+            Back to skill gaps
           </Button>
 
           <div className="flex items-center gap-2">
@@ -149,91 +140,84 @@ export default function Roadmap() {
               variant="outline"
               size="sm"
               onClick={handleCopyShare}
-              className="gap-1.5 rounded-full text-xs"
+              className="gap-1.5 rounded-lg text-xs border-[#e7e2dc] bg-white"
             >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
-              {copiedLink ? "Link Copied!" : "Share Pathway"}
+              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+              <TextMorph as="span">{copiedLink ? "Link copied" : "Share link"}</TextMorph>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportJSON}
-              className="gap-1.5 rounded-full text-xs"
+              className="gap-1.5 rounded-lg text-xs border-[#e7e2dc] bg-white"
             >
               <Download className="w-3.5 h-3.5" />
-              Export
+              Export JSON
             </Button>
           </div>
         </div>
 
-        {/* Title & Progress Header Banner */}
-        <div className="mb-8 p-6 sm:p-8 rounded-3xl backdrop-blur-xl bg-card/60 dark:bg-card/40 border border-border/70 shadow-lg">
+        {/* Title & Progress Header */}
+        <div className="mb-8 p-6 sm:p-8 rounded-2xl bg-white border border-[#e7e2dc] shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
-                <Sparkles className="w-3.5 h-3.5" />
-                Adaptive Pathway Generated
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-                {jobTitle ? `${jobTitle} Learning Roadmap` : "Your Personalized Learning Roadmap"}
+              <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#09090b]">
+                {jobTitle ? `${jobTitle} study plan` : "Your study plan"}
               </h1>
-              <p className="text-muted-foreground text-sm sm:text-base max-w-2xl">
-                Ordered curriculum curated to bridge your identified skill gaps with verified resources and estimated milestones.
+              <p className="text-[#57534e] text-sm sm:text-base max-w-2xl">
+                Ordered modules built to close your missing skills with verified documentation and video tutorials.
               </p>
             </div>
 
-            {/* Quick KPI Stat Chips */}
             <div className="flex flex-wrap sm:flex-nowrap gap-3">
-              <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-background/80 border border-border/60 shadow-sm flex-1 sm:flex-initial">
-                <BookOpen className="w-5 h-5 text-primary" />
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] flex-1 sm:flex-initial">
+                <BookOpen className="w-4 h-4 text-[#09090b]" />
                 <div>
-                  <div className="text-xl font-bold">{modules.length}</div>
-                  <div className="text-[11px] font-medium text-muted-foreground">Modules</div>
+                  <div className="font-heading text-xl font-bold text-[#09090b]">{modules.length}</div>
+                  <div className="text-[11px] text-[#57534e]">Modules</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-background/80 border border-border/60 shadow-sm flex-1 sm:flex-initial">
-                <Clock className="w-5 h-5 text-indigo-500" />
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] flex-1 sm:flex-initial">
+                <Clock className="w-4 h-4 text-[#ea580c]" />
                 <div>
-                  <div className="text-xl font-bold">{totalHours}h</div>
-                  <div className="text-[11px] font-medium text-muted-foreground">Estimated Time</div>
+                  <div className="font-heading text-xl font-bold text-[#09090b]">{totalHours}h</div>
+                  <div className="text-[11px] text-[#57534e]">Study time</div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-background/80 border border-border/60 shadow-sm flex-1 sm:flex-initial">
-                <Trophy className="w-5 h-5 text-amber-500" />
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] flex-1 sm:flex-initial">
+                <Trophy className="w-4 h-4 text-emerald-600" />
                 <div>
-                  <div className="text-xl font-bold">{progressPercent}%</div>
-                  <div className="text-[11px] font-medium text-muted-foreground">Completed</div>
+                  <TextMorph as="div" className="font-heading text-xl font-bold text-[#09090b]">
+                    {`${progressPercent}%`}
+                  </TextMorph>
+                  <div className="text-[11px] text-[#57534e]">Completed</div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Progress Tracker Bar */}
-          <div className="mt-6 pt-6 border-t border-border/50">
-            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground mb-2">
-              <span>Overall Roadmap Progress</span>
-              <span className="font-bold text-foreground">
-                {completedCount} of {modules.length} modules completed
-              </span>
+          <div className="mt-6 pt-5 border-t border-[#e7e2dc]">
+            <div className="flex items-center justify-between text-xs text-[#57534e] mb-2">
+              <span>Overall progress</span>
+              <TextMorph as="span" className="font-semibold text-[#09090b]">
+                {`${completedCount} of ${modules.length} completed`}
+              </TextMorph>
             </div>
-            <Progress value={progressPercent} className="h-2.5 rounded-full" />
+            <Progress value={progressPercent} className="h-2 rounded-full" />
           </div>
         </div>
 
-        {/* Section 1: Interactive Roadmap Graph */}
+        {/* Section 1: Dependency Graph */}
         <section className="mb-12">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                Interactive Dependency Graph
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Drag to explore, zoom in/out, and click nodes to view learning content.
-              </p>
-            </div>
+          <div className="mb-4">
+            <h2 className="font-heading text-xl font-bold tracking-tight text-[#09090b]">
+              Module order
+            </h2>
+            <p className="text-xs text-[#57534e] mt-0.5">
+              Drag or zoom to inspect dependencies, or click any step to jump to its resources.
+            </p>
           </div>
 
           <LearningPath
@@ -243,38 +227,38 @@ export default function Roadmap() {
           />
         </section>
 
-        {/* Section 2: Detailed Modules List with Search & Filters */}
+        {/* Section 2: Modules Breakdown */}
         <section className="mb-12">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight">Curriculum Breakdown</h2>
-              <p className="text-sm text-muted-foreground">
-                Explore resources, rationale, and prerequisites step by step.
+              <h2 className="font-heading text-2xl font-bold tracking-tight text-[#09090b]">
+                Study modules
+              </h2>
+              <p className="text-sm text-[#57534e]">
+                Open a module to view its overview, prerequisites, and verified study links.
               </p>
             </div>
 
-            {/* Filter & Search Bar */}
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#57534e]" />
                 <Input
-                  placeholder="Search modules & skills..."
+                  placeholder="Search modules or skills..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 text-xs rounded-full bg-card/60 border-border/60"
+                  className="pl-9 h-9 text-xs rounded-lg bg-white border-[#e7e2dc]"
                 />
               </div>
 
-              {/* Difficulty filter buttons */}
-              <div className="flex items-center gap-1 p-1 bg-muted/40 rounded-full border border-border/40 text-xs">
+              <div className="flex items-center gap-1 p-1 bg-[#f5f2ee] rounded-lg border border-[#e7e2dc] text-xs">
                 {["all", "beginner", "intermediate", "advanced"].map((diff) => (
                   <button
                     key={diff}
                     onClick={() => setDifficultyFilter(diff)}
-                    className={`px-3 py-1 rounded-full capitalize font-medium transition-all ${
+                    className={`px-3 py-1 rounded-md capitalize font-medium transition-colors ${
                       difficultyFilter === diff
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-white text-[#09090b] shadow-2xs"
+                        : "text-[#57534e] hover:text-[#09090b]"
                     }`}
                   >
                     {diff}
@@ -284,10 +268,9 @@ export default function Roadmap() {
             </div>
           </div>
 
-          {/* Module Accordion */}
           {filteredModules.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl border border-dashed border-border/60 bg-card/30">
-              <p className="text-muted-foreground">No modules match your current filter criteria.</p>
+            <div className="p-12 text-center rounded-2xl border border-dashed border-[#e7e2dc] bg-white">
+              <p className="text-[#57534e] text-sm">No modules match your search or filter.</p>
             </div>
           ) : (
             <Accordion
@@ -295,169 +278,163 @@ export default function Roadmap() {
               collapsible
               value={selectedOrder ? selectedOrder.toString() : undefined}
               onValueChange={(val) => setSelectedOrder(val ? parseInt(val, 10) : null)}
-              className="space-y-3.5"
+              className="space-y-3"
             >
               {filteredModules.map((module) => {
                 const isCompleted = completedModules.includes(module.order);
                 const isSelected = selectedOrder === module.order;
                 const resolved = getResolvedResource(module.skill, module.title, module.resource_url);
-                const ytId = resolved.youtubeId;
+                const safeYtId =
+                  resolved.youtubeId && /^[A-Za-z0-9_-]{11}$/.test(resolved.youtubeId)
+                    ? resolved.youtubeId
+                    : null;
 
                 return (
                   <div
                     key={module.order}
-                    ref={(el) => (detailRefs.current[module.order] = el)}
+                    ref={(el) => {
+                      detailRefs.current[module.order] = el;
+                    }}
                   >
                     <AccordionItem
                       value={module.order.toString()}
-                      className={`rounded-2xl border transition-all duration-200 overflow-hidden bg-card/70 dark:bg-card/40 ${
+                      className={`rounded-2xl border transition-colors overflow-hidden bg-white ${
                         isCompleted
-                          ? "border-emerald-500/40 bg-emerald-500/[0.02]"
+                          ? "border-emerald-300 bg-emerald-50/30"
                           : isSelected
-                            ? "border-primary ring-2 ring-primary/20 shadow-md"
-                            : "border-border/60 hover:border-primary/40"
+                            ? "border-[#ea580c] ring-1 ring-[#ea580c]/30"
+                            : "border-[#e7e2dc] hover:border-[#09090b]/25"
                       }`}
                     >
                       <AccordionTrigger className="hover:no-underline px-5 py-4 group">
                         <div className="flex items-center gap-4 text-left flex-1 min-w-0">
-                          {/* Module Order & Checkbox Button */}
                           <button
                             type="button"
                             onClick={(e) => handleToggleComplete(module.order, e)}
-                            className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform active:scale-95 group/check"
-                            title={isCompleted ? "Mark in-progress" : "Mark completed"}
+                            className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                            title={isCompleted ? "Mark incomplete" : "Mark completed"}
                           >
                             {isCompleted ? (
-                              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-                                <CheckCircle2 className="w-6 h-6 text-emerald-500 fill-emerald-500/20" />
+                              <div className="w-9 h-9 rounded-lg bg-emerald-100 border border-emerald-200 flex items-center justify-center">
+                                <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 group-hover/check:bg-primary/20 flex items-center justify-center">
-                                <span className="font-extrabold text-sm text-primary">
+                              <div className="w-9 h-9 rounded-lg bg-[#faf8f6] border border-[#e7e2dc] flex items-center justify-center">
+                                <span className="font-heading font-bold text-sm text-[#09090b]">
                                   {module.order}
                                 </span>
                               </div>
                             )}
                           </button>
 
-                          {/* Module Summary Details */}
                           <div className="flex-1 min-w-0 pr-2">
                             <h3
-                              className={`font-bold text-base sm:text-lg mb-1 truncate transition-colors ${
-                                isCompleted ? "line-through text-muted-foreground" : "text-foreground"
+                              className={`font-heading font-semibold text-base sm:text-lg mb-1 truncate ${
+                                isCompleted ? "line-through text-[#57534e]" : "text-[#09090b]"
                               }`}
                             >
                               {module.title}
                             </h3>
 
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant="outline" className="text-[11px] font-semibold">
-                                {module.skill}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className={`text-[11px] capitalize font-semibold ${getDifficultyBadge(
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-medium text-[#09090b]">{module.skill}</span>
+                              <span className="text-[#a8a29e]">·</span>
+                              <span
+                                className={`text-[11px] capitalize font-medium px-2 py-0.5 rounded-md border ${getDifficultyStyle(
                                   module.difficulty
                                 )}`}
                               >
                                 {module.difficulty}
-                              </Badge>
-                              <span className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
+                              </span>
+                              <span className="text-[#57534e] flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
                                 {module.duration_hours}h
                               </span>
-                              <span className="text-xs text-muted-foreground capitalize font-medium px-2 py-0.5 rounded bg-muted/60">
-                                {module.type}
+                              <span className="text-[#57534e] capitalize">
+                                · {module.type}
                               </span>
                             </div>
                           </div>
                         </div>
                       </AccordionTrigger>
 
-                      <AccordionContent className="px-6 pb-6 pt-2 border-t border-border/40">
-                        <div className="space-y-4 pl-0 sm:pl-14">
-                          {/* Module Description */}
+                      <AccordionContent className="px-6 pb-6 pt-3 border-t border-[#e7e2dc]">
+                        <div className="space-y-4 sm:pl-13">
                           <div>
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                              Module Overview
+                            <h4 className="text-xs font-semibold text-[#57534e] mb-1">
+                              Overview
                             </h4>
-                            <p className="text-sm leading-relaxed text-foreground/90">
+                            <p className="text-sm leading-relaxed text-[#09090b]">
                               {module.description}
                             </p>
                           </div>
 
-                          {/* Rationale */}
                           {module.rationale && (
-                            <div className="p-3.5 rounded-xl bg-muted/40 border border-border/40 text-xs">
-                              <span className="font-bold text-primary block mb-1">
-                                Why is this step recommended?
+                            <div className="p-3.5 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] text-xs">
+                              <span className="font-semibold text-[#09090b] block mb-1">
+                                Why this comes here
                               </span>
-                              <p className="text-muted-foreground leading-relaxed">
+                              <p className="text-[#57534e] leading-relaxed">
                                 {module.rationale}
                               </p>
                             </div>
                           )}
 
-                          {/* Prerequisite reminder */}
                           {module.prerequisite && (
-                            <div className="flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+                            <div className="flex items-center gap-2 text-xs font-medium text-[#ea580c]">
                               <span>Prerequisite:</span>
                               <button
                                 onClick={() => handleSelectModule(module.prerequisite!)}
-                                className="underline hover:text-primary"
+                                className="underline hover:text-[#c2410c]"
                               >
                                 Step {module.prerequisite}
                               </button>
                             </div>
                           )}
 
-                          {/* Verified Resource Hub */}
                           <div className="pt-2 space-y-3">
-                            <div className="flex items-center justify-between">
-                              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                                <Play className="w-3.5 h-3.5 text-primary" />
-                                Verified Learning Resources
-                              </h4>
-                              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                                ✓ Verified Active Content
-                              </span>
-                            </div>
+                            <h4 className="text-xs font-semibold text-[#57534e] flex items-center gap-1.5">
+                              <Play className="w-3.5 h-3.5 text-[#ea580c]" />
+                              Study resources
+                            </h4>
 
-                            {ytId ? (
+                            {safeYtId ? (
                               <div className="space-y-3 max-w-3xl">
-                                <div className="rounded-2xl overflow-hidden border border-border/70 bg-black/90 aspect-video relative shadow-md">
+                                <div className="rounded-xl overflow-hidden border border-[#e7e2dc] bg-black aspect-video relative">
                                   <iframe
-                                    src={`https://www.youtube.com/embed/${ytId}`}
+                                    src={`https://www.youtube.com/embed/${safeYtId}`}
                                     title={module.title}
+                                    referrerPolicy="strict-origin-when-cross-origin"
+                                    sandbox="allow-scripts allow-same-origin allow-presentation"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                     allowFullScreen
                                     className="absolute inset-0 w-full h-full"
                                   />
                                 </div>
 
-                                <div className="p-3 rounded-xl bg-muted/30 border border-border/50 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-                                  <div className="text-muted-foreground">
-                                    Course Provider: <span className="font-bold text-foreground">{resolved.sourceName}</span>
+                                <div className="p-3 rounded-xl bg-[#faf8f6] border border-[#e7e2dc] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                                  <div className="text-[#57534e]">
+                                    Source: <span className="font-semibold text-[#09090b]">{resolved.sourceName}</span>
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <Button asChild variant="outline" size="sm" className="h-8 rounded-lg gap-1.5 text-xs">
+                                    <Button asChild variant="outline" size="sm" className="h-8 rounded-lg gap-1.5 text-xs border-[#e7e2dc] bg-white">
                                       <a href={resolved.primaryUrl} target="_blank" rel="noopener noreferrer">
                                         Watch on YouTube
                                         <ExternalLink className="w-3 h-3" />
                                       </a>
                                     </Button>
 
-                                    <Button asChild variant="outline" size="sm" className="h-8 rounded-lg gap-1.5 text-xs">
+                                    <Button asChild variant="outline" size="sm" className="h-8 rounded-lg gap-1.5 text-xs border-[#e7e2dc] bg-white">
                                       <a href={resolved.docUrl} target="_blank" rel="noopener noreferrer">
-                                        Official Documentation
+                                        Official docs
                                         <ExternalLink className="w-3 h-3" />
                                       </a>
                                     </Button>
 
-                                    <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                                    <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg gap-1.5 text-xs text-[#57534e] hover:text-[#09090b]">
                                       <a href={resolved.searchUrl} target="_blank" rel="noopener noreferrer">
-                                        More Masterclasses
+                                        More tutorials
                                         <ExternalLink className="w-3 h-3" />
                                       </a>
                                     </Button>
@@ -465,23 +442,23 @@ export default function Roadmap() {
                                 </div>
                               </div>
                             ) : (
-                              <div className="p-4 rounded-2xl border border-border/60 bg-muted/20 space-y-3 max-w-2xl">
+                              <div className="p-4 rounded-xl border border-[#e7e2dc] bg-[#faf8f6] space-y-3 max-w-2xl">
                                 <div>
-                                  <p className="text-xs font-bold text-foreground mb-0.5">{resolved.title}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    Curated by {resolved.sourceName}. Comprehensive official guide and interactive documentation.
+                                  <p className="text-xs font-semibold text-[#09090b] mb-0.5">{resolved.title}</p>
+                                  <p className="text-xs text-[#57534e]">
+                                    Provided by {resolved.sourceName}.
                                   </p>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                  <Button asChild size="sm" className="rounded-xl gap-2 text-xs font-bold bg-primary text-primary-foreground">
+                                  <Button asChild size="sm" className="rounded-lg gap-2 text-xs font-semibold bg-[#09090b] text-white hover:bg-[#1c1917]">
                                     <a href={resolved.docUrl} target="_blank" rel="noopener noreferrer">
-                                      Access Official Guide & Docs
+                                      Open official docs
                                       <ExternalLink className="w-3.5 h-3.5" />
                                     </a>
                                   </Button>
-                                  <Button asChild variant="outline" size="sm" className="rounded-xl gap-2 text-xs">
+                                  <Button asChild variant="outline" size="sm" className="rounded-lg gap-2 text-xs border-[#e7e2dc] bg-white">
                                     <a href={resolved.searchUrl} target="_blank" rel="noopener noreferrer">
-                                      Browse Video Tutorials
+                                      Search video guides
                                       <ExternalLink className="w-3.5 h-3.5" />
                                     </a>
                                   </Button>
@@ -490,16 +467,19 @@ export default function Roadmap() {
                             )}
                           </div>
 
-                          {/* Action toggle button inside */}
                           <div className="pt-2 flex justify-end">
                             <Button
                               size="sm"
                               variant={isCompleted ? "outline" : "default"}
                               onClick={(e) => handleToggleComplete(module.order, e)}
-                              className="rounded-full gap-2 text-xs"
+                              className={`rounded-lg gap-2 text-xs ${
+                                isCompleted
+                                  ? "border-[#e7e2dc]"
+                                  : "bg-[#09090b] text-white hover:bg-[#1c1917]"
+                              }`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              {isCompleted ? "Mark as Incomplete" : "Mark as Completed"}
+                              {isCompleted ? "Mark incomplete" : "Mark completed"}
                             </Button>
                           </div>
                         </div>
@@ -512,19 +492,20 @@ export default function Roadmap() {
           )}
         </section>
 
-        {/* Footer Next Actions */}
-        <section className="p-8 rounded-3xl bg-gradient-to-r from-primary/10 via-background to-accent/10 border border-border/60 text-center space-y-4">
-          <h3 className="text-2xl font-bold tracking-tight">Ready to test another role or upload a new resume?</h3>
-          <p className="text-muted-foreground text-sm max-w-lg mx-auto">
-            You can analyze multiple target job profiles to compare pathways and target your career progression.
+        {/* Bottom CTA */}
+        <section className="p-8 rounded-2xl bg-[#09090b] text-white text-center space-y-4">
+          <h3 className="font-heading text-2xl font-bold tracking-tight text-white">
+            Compare another target role
+          </h3>
+          <p className="text-white/70 text-sm max-w-lg mx-auto">
+            Upload a different job description to see how your gap changes across roles.
           </p>
-          <div className="flex justify-center gap-3 pt-2">
+          <div className="pt-1">
             <Button
               onClick={() => navigate("/upload")}
-              className="rounded-full px-6 gap-2 bg-primary text-primary-foreground font-semibold"
+              className="rounded-xl px-6 h-11 bg-[#f97316] text-white hover:bg-[#ea580c] font-semibold text-sm"
             >
-              <Sparkles className="w-4 h-4" />
-              Start New Analysis
+              Analyze my resume
             </Button>
           </div>
         </section>

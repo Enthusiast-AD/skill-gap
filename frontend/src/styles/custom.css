@@ -1,5 +1,51 @@
 /* Custom styles for PrepGrap */
 
+/* 1st Section Hero: deep espresso -> rich burnt sienna -> vivid burnt orange -> vibrant tangerine -> warm cream -> white */
+.hero-radial-canvas {
+  width: 100vw;
+  max-width: 100%;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(
+      130% 65% at 50% 42%,
+      rgba(255, 102, 0, 0.34) 0%,
+      rgba(249, 115, 22, 0.16) 45%,
+      rgba(255, 245, 236, 0) 78%
+    ),
+    linear-gradient(
+      180deg,
+      #1A0A07 0%,
+      #5E1B09 22%,
+      #D94309 50%,
+      #FF7D26 74%,
+      #FFD6B3 88%,
+      #FFF5EC 95%,
+      #FFFFFF 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* Warm luminous surface for Bottom CTA card */
+.cta-warm-surface {
+  background-color: #ffffff;
+  background-image: radial-gradient(
+    120% 130% at 50% 0%,
+    #fed7aa 0%,
+    #ffedd5 35%,
+    #fff7ed 68%,
+    #ffffff 100%
+  );
+}
+
+/* Full site below Hero & inner pages: clean white -> soft warm orange -> white gradient */
+.site-warm-canvas {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(125% 42% at 50% 45%, rgba(249, 115, 22, 0.13) 0%, rgba(253, 186, 116, 0.12) 40%, rgba(255, 247, 237, 0.06) 72%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(180deg, #ffffff 0%, #fffaf5 28%, #fff1e4 52%, #fffaf5 76%, #ffffff 100%);
+}
+
 /* Global cursor & interactive transitions */
 button,
 [role="button"],
@@ -32,58 +78,39 @@ input[type="reset"] {
   stroke-width: 3.5;
 }
 
-/* Smooth scrolling with sticky navbar offset compensation */
+/* Smooth scrolling with sticky navbar offset compensation & full-bleed 100vw viewport (no white scrollbar gutter) */
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overflow-x: clip;
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+body {
+  width: 100%;
+  overflow-x: clip;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
-  border-radius: 9999px;
-  backdrop-filter: blur(8px);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-/* Keyframes for subtle ambient glow */
-@keyframes pulse-subtle {
-  0%, 100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(1.04);
-  }
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 4s ease-in-out infinite;
-}
-
-/* Interactive transitions */
+/* Interactive transitions (explicit GPU-friendly properties) */
 button, a {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
