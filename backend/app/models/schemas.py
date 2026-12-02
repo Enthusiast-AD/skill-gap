@@ -5,6 +5,7 @@ from datetime import datetime
 
 class UploadResponse(BaseModel):
     session_id: UUID
+    session_token: Optional[str] = None
     resume_text_preview: str
     jd_text_preview: str
     status: str

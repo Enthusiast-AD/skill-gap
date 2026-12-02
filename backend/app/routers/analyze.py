@@ -1,19 +1,34 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
+from typing import Optional
 import asyncio
 from app.db.connection import get_db
-from app.db.models import Session as DBSession, ResumeSkill, JDSkill
+from app.db.models import Session as DBSession, ResumeSkill, JDSkill, User
 from app.models.schemas import AnalyzeRequest, AnalyzeResponse
 from app.services import gemini_service
+from app.core.dependencies import get_current_user_optional, verify_session_access
+from app.core.security import RateLimiter
 import json
 
 router = APIRouter()
 
-@router.post("/analyze", response_model=AnalyzeResponse)
-async def analyze_skills(request: AnalyzeRequest, db: Session = Depends(get_db)):
+
+@router.post(
+    "/analyze",
+    response_model=AnalyzeResponse,
+    dependencies=[Depends(RateLimiter(max_requests=20, window_seconds=900, bucket="analyze"))],
+)
+async def analyze_skills(
+    request: AnalyzeRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+    x_session_token: Optional[str] = Header(None, alias="X-Session-Token"),
+):
     session = db.query(DBSession).filter(DBSession.id == request.session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+
+    verify_session_access(session, current_user, x_session_token)
 
     # 1. Extract Skills (check DB cache first)
     existing_resume_skills = db.query(ResumeSkill).filter(ResumeSkill.session_id == session.id).all()

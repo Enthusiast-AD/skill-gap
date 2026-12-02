@@ -1,16 +1,27 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
+from typing import Optional
+from uuid import UUID
 from app.db.connection import get_db
-from app.db.models import Session as DBSession, Pathway, Module, ResumeSkill, JDSkill
+from app.db.models import Session as DBSession, Pathway, Module, ResumeSkill, JDSkill, User
+from app.core.dependencies import get_current_user_optional, verify_session_access
 import json
 
 router = APIRouter()
 
+
 @router.get("/session/{session_id}")
-async def get_session(session_id: str, db: Session = Depends(get_db)):
+async def get_session(
+    session_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+    x_session_token: Optional[str] = Header(None, alias="X-Session-Token"),
+):
     session = db.query(DBSession).filter(DBSession.id == session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+
+    verify_session_access(session, current_user, x_session_token)
 
     resume_skills = db.query(ResumeSkill).filter(ResumeSkill.session_id == session.id).all()
     jd_skills = db.query(JDSkill).filter(JDSkill.session_id == session.id).all()
@@ -73,11 +84,19 @@ async def get_session(session_id: str, db: Session = Depends(get_db)):
         "pathway": pathway_data,
     }
 
+
 @router.delete("/session/{session_id}")
-async def delete_session(session_id: str, db: Session = Depends(get_db)):
+async def delete_session(
+    session_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+    x_session_token: Optional[str] = Header(None, alias="X-Session-Token"),
+):
     session = db.query(DBSession).filter(DBSession.id == session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+
+    verify_session_access(session, current_user, x_session_token)
 
     # Cascade delete pathway and modules cleanly
     pathway = db.query(Pathway).filter(Pathway.session_id == session.id).first()
